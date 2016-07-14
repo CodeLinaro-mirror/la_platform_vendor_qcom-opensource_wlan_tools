@@ -104,15 +104,16 @@ int tokenize_string(char *line, char **tokens)
 {
     char *token;
     int i = 0;
+    char *saveptr;
 
-    token =  strtok(line, "=,- \n");
+    token =  strtok_r(line, "=,- \n", &saveptr);
     while (token) {
         if (token[0] == '#') {
             return 0;
         }
         tokens[i++] = token;
         DCC_DEBUG_PRINT("%d: %lu, %s\n", i, (unsigned long) strlen(token), token);
-        token = strtok(NULL, "=,- \n");
+        token = strtok_r(NULL, "=,- \n", &saveptr);
     }
 
     return i;
@@ -129,222 +130,370 @@ void update_dcc_config(int num_tokens, char **tokens,
     if (!strcasecmp(tokens[0], "DCC_Channels")) {
         g_num_channels = num_tokens - 1;
 
+        if (g_num_channels > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < g_num_channels; i++) {
             DCC_CHAN_FREQ_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "DCC_ControlLoopEnable")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DCC_ENABLE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "DCC_StatsEnable")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DCC_STATS_ENABLE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "DCC_MinDccSampling")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_DCC_SAMPLING_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "DCC_MeasurementInterval")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MEASURE_INTERVAL_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "DCC_StatsInterval")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DCC_STATS_INTERVAL_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_minTxPower")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_TX_POWER_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_MaxTxPower")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_TX_POWER_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_defTxPower")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DEF_TX_POWER_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxPacketDuration")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_PACKET_DURATION_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_minPacketInterval")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_PACKET_INTERVAL_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxPacketInterval")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_PACKET_INTERVAL_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_defPacketInterval")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DEF_PACKET_INTERVAL_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_minDatarate")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_DATARATE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxDatarate")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_DATARATE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_defDatarate")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DEF_DATARATE_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_minCarrierSense")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_CARRIER_SENSE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxCarrierSense")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_CARRIER_SENSE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_defCarrierSense")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DEF_CARRIER_SENSE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_defDccSensitivity")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_DEF_DCC_SENSITIVITY_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxCsRange")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_CS_RANGE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_refPathloss")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_REF_PATH_LOSS_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_minSNR")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_SNR_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_snrBackoff")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_SNR_BACKOFF_SET(&chan[i], str_to_mcs(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_tmPacketArrivalRate")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TM_PACKET_ARRIVAL_RATE_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_tmPacketAvgDuration")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TM_PACKET_AVG_DURATION_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_tmSignalAvgPower")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TM_SIGNAL_AVG_POWER_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxChannelUse")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TM_MAX_CHANNEL_USE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_tmChannelUse")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TM_CHANNEL_USE_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_minChannelLoad")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MIN_CHANNEL_LOAD_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_maxChannelLoad")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_MAX_CHANNEL_LOAD_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_numQueue")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_NUM_QUEUE_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_refQueueStatus")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_REF_QUEUE_STATUS_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_queueLen")) {
         num_chan = num_tokens - 2;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_REF_QUEUE_LEN_SET(&chan[i], str_to_ac(tokens[1]), atoi(tokens[i+2]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_timeUp")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TIME_UP_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_timeDown")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             DCC_NDL_TIME_DOWN_SET(&chan[i], atoi(tokens[i+1]));
         }
     } else if (!strcasecmp(tokens[0], "NDL_NumActiveStates")) {
         num_chan = num_tokens - 1;
 
+        if (num_chan > (sizeof(g_chan) / sizeof(dcc_ndl_chan))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         for (i = 0; i < num_chan; i++) {
             for (state_id = 1; state_id < 5; state_id++) {
                 DCC_NDL_AS_STATE_ID_SET(&state_cfg[i*4+state_id-1], state_id);
@@ -358,6 +507,11 @@ void update_dcc_config(int num_tokens, char **tokens,
             return;
         }
 
+        if (num_chan >
+            (sizeof(g_state_cfg) / (sizeof(dcc_ndl_active_state_config) * 4))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         state_id = str_to_state_id(tokens[1]);
 
         for (i = 0; i < num_chan; i++) {
@@ -370,6 +524,11 @@ void update_dcc_config(int num_tokens, char **tokens,
             return;
         }
 
+        if (num_chan >
+            (sizeof(g_state_cfg) / (sizeof(dcc_ndl_active_state_config) * 4))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         state_id = str_to_state_id(tokens[2]);
 
         for (i = 0; i < num_chan; i++) {
@@ -382,6 +541,11 @@ void update_dcc_config(int num_tokens, char **tokens,
             return;
         }
 
+        if (num_chan >
+            (sizeof(g_state_cfg) / (sizeof(dcc_ndl_active_state_config) * 4))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         state_id = str_to_state_id(tokens[2]);
 
         for (i = 0; i < num_chan; i++) {
@@ -398,6 +562,11 @@ void update_dcc_config(int num_tokens, char **tokens,
             return;
         }
 
+        if (num_chan >
+            (sizeof(g_state_cfg) / (sizeof(dcc_ndl_active_state_config) * 4))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         state_id = str_to_state_id(tokens[2]);
 
         for (i = 0; i < num_chan; i++) {
@@ -414,6 +583,11 @@ void update_dcc_config(int num_tokens, char **tokens,
             return;
         }
 
+        if (num_chan >
+            (sizeof(g_state_cfg) / (sizeof(dcc_ndl_active_state_config) * 4))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         state_id = str_to_state_id(tokens[2]);
 
         for (i = 0; i < num_chan; i++) {
@@ -430,6 +604,11 @@ void update_dcc_config(int num_tokens, char **tokens,
             return;
         }
 
+        if (num_chan >
+            (sizeof(g_state_cfg) / (sizeof(dcc_ndl_active_state_config) * 4))) {
+            DCC_PRINT("Invalid value for %s", tokens[0]);
+            return;
+        }
         state_id = str_to_state_id(tokens[2]);
 
         for (i = 0; i < num_chan; i++) {

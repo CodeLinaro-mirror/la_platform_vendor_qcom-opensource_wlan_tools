@@ -276,39 +276,100 @@ static int dsrc_parse_channel_options(struct dsrc_config_params *params)
     while (params->chan_opts && *(params->chan_opts) != '\0') {
         switch (getsubopt(&params->chan_opts, set_chan_opts, &value)) {
         case NUM_CHAN:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[NUM_CHAN]);
+                break;
+            }
             params->num_channels = strtol(value, NULL, 10);
             break;
         case CHAN0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[CHAN0]);
+                break;
+            }
             params->channels[0].frequency = strtol(value, NULL, 10);
             break;
         case CHAN1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[CHAN1]);
+                break;
+            }
             params->channels[1].frequency = strtol(value, NULL, 10);
             break;
         case BW0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[BW0]);
+                break;
+            }
             params->channels[0].bandwidth = strtol(value, NULL, 10);
             break;
         case BW1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[BW1]);
+                break;
+            }
             params->channels[1].bandwidth = strtol(value, NULL, 10);
             break;
         case PWR0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[PWR0]);
+                break;
+            }
             params->channels[0].tx_power = strtol(value, NULL, 10);
             break;
         case PWR1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[PWR1]);
+                break;
+            }
             params->channels[1].tx_power = strtol(value, NULL, 10);
             break;
         case DUR0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[DUR0]);
+                break;
+            }
             params->channels[0].sched_duration = strtol(value, NULL, 10);
             break;
         case DUR1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[DUR1]);
+                break;
+            }
             params->channels[1].sched_duration = strtol(value, NULL, 10);
             break;
         case GUARD0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[GUARD0]);
+                break;
+            }
             params->channels[0].sched_guard = strtol(value, NULL, 10);
             break;
         case GUARD1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[GUARD1]);
+                break;
+            }
             params->channels[1].sched_guard = strtol(value, NULL, 10);
             break;
         case DISABLE_RX_STATS0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[DISABLE_RX_STATS0]);
+                break;
+            }
+
             if (strtol(value, NULL, 10))
                  params->channels[0].flags |=
                      OCB_CHANNEL_FLAG_DISABLE_RX_STATS_HDR;
@@ -317,6 +378,12 @@ static int dsrc_parse_channel_options(struct dsrc_config_params *params)
                      ~OCB_CHANNEL_FLAG_DISABLE_RX_STATS_HDR;
             break;
         case DISABLE_RX_STATS1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[DISABLE_RX_STATS1]);
+                break;
+            }
+
             if (strtol(value, NULL, 10))
                  params->channels[1].flags |=
                      OCB_CHANNEL_FLAG_DISABLE_RX_STATS_HDR;
@@ -325,12 +392,23 @@ static int dsrc_parse_channel_options(struct dsrc_config_params *params)
                      ~OCB_CHANNEL_FLAG_DISABLE_RX_STATS_HDR;
             break;
         case EXPIRY_TSF:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[EXPIRY_TSF]);
+                break;
+            }
             if (strtol(value, NULL, 10))
                 params->flags |= OCB_CONFIG_FLAG_EXPIRY_TIME_IN_TSF;
             else
                 params->flags &= ~OCB_CONFIG_FLAG_EXPIRY_TIME_IN_TSF;
             break;
         case ETH_MODE:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[ETH_MODE]);
+                break;
+            }
+
             if (strtol(value, NULL, 10))
                 params->flags &= ~OCB_CONFIG_FLAG_80211_FRAME_MODE;
             else

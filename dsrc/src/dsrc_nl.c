@@ -232,6 +232,10 @@ static int parse_dcc_stats_data(struct nlattr **data)
     channel_count =
         nla_get_u32(tb[QCA_WLAN_VENDOR_ATTR_DCC_GET_STATS_CHANNEL_COUNT]);
     stats = malloc(channel_count * sizeof(dcc_ndl_stats_per_channel));
+    if (stats == NULL) {
+        printf("%s: malloc failed\n", __func__);
+        return -1;
+    }
     memcpy(stats,
         nla_data(tb[QCA_WLAN_VENDOR_ATTR_DCC_GET_STATS_REQUEST_ARRAY]),
         nla_len(tb[QCA_WLAN_VENDOR_ATTR_DCC_GET_STATS_REQUEST_ARRAY]));

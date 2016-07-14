@@ -227,24 +227,59 @@ int dsrc_chan_getopts_schedule(char* chan_opts, struct dsrc_ocb_sched* sched)
         while (chan_opts && *chan_opts != '\0') {
             switch (getsubopt(&chan_opts, set_chan_opts, &value)) {
             case NUM_CHAN:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[NUM_CHAN]);
+                    break;
+                }
                 sched->num_channels = strtol(value, NULL, 10);
                 break;
             case CHAN0:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[CHAN0]);
+                    break;
+                }
                 sched->channels[0].channel_freq = strtol(value, NULL, 10);
                 break;
             case CHAN1:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[CHAN1]);
+                    break;
+                }
                 sched->channels[1].channel_freq = strtol(value, NULL, 10);
                 break;
             case BW0:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[BW0]);
+                    break;
+                }
                 sched->channels[0].channel_bandwidth = strtol(value, NULL, 10);
                 break;
             case BW1:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[BW1]);
+                    break;
+                }
                 sched->channels[1].channel_bandwidth = strtol(value, NULL, 10);
                 break;
             case PWR0:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[PWR0]);
+                    break;
+                }
                 sched->channels[0].tx_power = strtol(value, NULL, 10);
                 break;
             case PWR1:
+                if (value == NULL) {
+                    printf("Missing value for suboption '%s'\n",
+                           set_chan_opts[PWR1]);
+                    break;
+                }
                 sched->channels[1].tx_power = strtol(value, NULL, 10);
                 break;
             default:
