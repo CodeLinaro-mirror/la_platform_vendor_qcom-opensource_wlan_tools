@@ -330,20 +330,27 @@ int dsrc_get_sched(char interface[], uint32_t *num_channels,
                    uint32_t channel[], uint32_t duration[])
 {
     uint32_t i;
+    int ret = 0;
 
     if ((channel == NULL) || (duration == NULL))
         return -1;
 
     printf("Enter interface: ");
-    scanf("%20s", interface);
+    ret = scanf("%20s", interface);
+    if (ret != 1)
+        printf("Error scanf interface!\n");
 
     printf("Enter number of channels: ");
-    scanf("%u", num_channels);
+    ret = scanf("%u", num_channels);
+    if (ret != 1)
+        printf("Error scanf num_channels!\n");
 
     if ((*num_channels) && (*num_channels <= DSRC_OCB_CHANNEL_MAX)) {
         for (i = 0; i < *num_channels; i++) {
             printf("Channel & Duration %d: ", i + 1);
-            scanf("%u %u", &channel[i], &duration[i]);
+            ret = scanf("%u %u", &channel[i], &duration[i]);
+            if (ret != 2)
+                printf("Error scanf channel and duration!\n");
         }
     } else {
         printf("Invalid number of channels specified!\n");

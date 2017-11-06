@@ -405,7 +405,7 @@ int main(int argc, char *argv[])
         else if (strcmp(output_file, "stderr") == 0)
             output_fd = STDERR_FILENO;
         else {
-            output_fd = open(output_file, O_WRONLY | O_CREAT);
+            output_fd = open(output_file, O_WRONLY | O_CREAT, S_IRUSR | S_IWUSR);
             if (output_fd == -1) {
                 printf("Error opening the output file.\n");
                 goto exit;
@@ -476,7 +476,12 @@ int main(int argc, char *argv[])
             rx_error_count++;
         } else {
             if (output_fd != -1) {
-                write(output_fd, payload_contents, payload_contents_len);
+                rc = write(output_fd, payload_contents, payload_contents_len);
+                if (rc < 0) {
+                    printf("Error writing to output!\n");
+                    rc = -1;
+                    goto exit;
+                }
             }
         }
         rx_count++;

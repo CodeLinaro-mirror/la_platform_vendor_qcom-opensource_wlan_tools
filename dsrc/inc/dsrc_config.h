@@ -124,6 +124,7 @@ struct tsf_timer {
  * @param[in] num_active_states Number of active states.
  * @param[in] state_cfg Active state array information.
  * @param[in] flags Configuration flags, such as OCB_CONFIG_FLAG_EXPIRY_TIME_IN_TSF.
+ * @param[in] ta_max_duration Max duration after last TA received.
  *
  * @return
  * Result of the command execution.
@@ -131,7 +132,7 @@ struct tsf_timer {
 int dsrc_ocb_set_config(char *interface, int num_channels,
     dsrc_ocb_config_channel_t *chan, dcc_ndl_chan *ndl_chan, int sched_size,
     dsrc_ocb_config_sched_t *sched, int num_active_states,
-    dcc_ndl_active_state_config *state_cfg, unsigned int flags);
+    dcc_ndl_active_state_config *state_cfg, unsigned int flags, unsigned int ta_max_duration);
 
 /**
  * Sends a DCC NDL update command via nl80211.
@@ -203,6 +204,15 @@ int dsrc_ocb_get_tsf_timer(char *interface);
  */
 void dsrc_ocb_rx_vsa_frames(char *interface);
 
+/**
+ * Enters a loop receiving TA frames and printing the contents.
+ *
+ * @param[in] interface the OCB interface name
+ *
+ * @return
+ * None.
+ */
+void dsrc_ocb_rx_ta_frames(char *interface);
 /** @} */ /* end_addtogroup_dsrc_config_apis */
 
 #endif /* DSRC_CONFIG_H */

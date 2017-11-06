@@ -392,7 +392,7 @@ static int dsrc_nl_common(char *interface, struct nl80211_state *state,
 int dsrc_ocb_set_config(char *interface, int num_channels,
     dsrc_ocb_config_channel_t *chan, dcc_ndl_chan *ndl_chan, int sched_size,
     dsrc_ocb_config_sched_t *sched, int num_active_states,
-    dcc_ndl_active_state_config *state_cfg, unsigned int flags)
+    dcc_ndl_active_state_config *state_cfg, unsigned int flags, unsigned int ta_max_duration)
 {
     struct nl80211_state state;
     struct nl_msg *msg = NULL;
@@ -435,6 +435,8 @@ int dsrc_ocb_set_config(char *interface, int num_channels,
     }
 
     NLA_PUT_U32(msg, QCA_WLAN_VENDOR_ATTR_OCB_SET_CONFIG_FLAGS, flags);
+
+    NLA_PUT_U32(msg, QCA_WLAN_VENDOR_ATTR_OCB_SET_CONFIG_TA_MAX_DURATION, ta_max_duration);
 
     nla_nest_end(msg, data);
 
@@ -845,6 +847,39 @@ static int dsrc_ocb_register_for_action_frames(struct nl80211_state *state,
     return rc;
 }
 
+static int dsrc_ocb_register_for_ta_frames(struct nl80211_state *state,
+                                              char *interface)
+{
+    struct nl_msg *msg;
+    const uint8_t *match = NULL;
+    size_t match_len = 0;
+    int rc;
+
+    msg = nlmsg_alloc();
+    if (!msg) {
+        printf("nl80211: Failed to allocate netlink message!\n");
+        return -1;
+    }
+
+    /* Prepare the vendor command */
+    if (!nl80211_cmd(state, msg, 0, NL80211_CMD_REGISTER_FRAME) ||
+            nla_put_u32(msg, NL80211_ATTR_IFINDEX,
+                if_nametoindex(interface)) ||
+            nla_put_u16(msg, NL80211_ATTR_FRAME_TYPE, 0x0060) ||
+            nla_put(msg, NL80211_ATTR_FRAME_MATCH, match_len, match)) {
+        nlmsg_free(msg);
+        return -1;
+    }
+
+    /* Send the message and obtain the response */
+    rc = send_and_recv_msgs(state, msg, NULL, NULL);
+    msg = NULL;
+    if (rc)
+        printf("Failed to register for ta frames: %d\n", rc);
+
+    return rc;
+}
+
 static void print_wifi_header(const ieee80211_hdr_t *wifi_header)
 {
     printf("Wi-Fi header (802.11)\n");
@@ -973,6 +1008,215 @@ void dsrc_ocb_rx_vsa_frames(char *interface)
     nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, ack_handler, &err);
 
     dsrc_ocb_register_for_action_frames(&state, interface);
+
+    /* Loop waiting for a response */
+    while (err > 0) {
+        nl_recvmsgs(state.nl, cb);
+    }
+
+out:
+    nl_cb_put(cb);
+    state_deinit(&state);
+}
+
+#define MAX_TA_IE_VENDOR_NUM 4
+
+struct ta_ies {
+    unsigned char *country;
+    unsigned char *power_constraint;
+    unsigned char *ta;
+    unsigned char *extened_capabilities;
+    unsigned char *vendor[MAX_TA_IE_VENDOR_NUM];
+};
+
+static void parse_ta_ie(unsigned char *ie, int ie_len, struct ta_ies * ies)
+{
+    int vendor_index = 0;
+
+    while (ie_len > 2) {
+        unsigned char id, len;
+
+        id = ie[0];
+        len = ie[1];
+        if ((len < 1) || (ie_len < 2 + len))
+            break;
+
+        switch (id) {
+        case 0x07:
+            ies->country = ie;
+            break;
+        case 0x20:
+            ies->power_constraint = ie;
+            break;
+        case 0x45:
+            ies->ta = ie;
+            break;
+        case 0x7f:
+            ies->extened_capabilities = ie;
+            break;
+        case 0xdd:
+            if (vendor_index < MAX_TA_IE_VENDOR_NUM)
+                ies->vendor[vendor_index++] = ie;
+            break;
+        default:
+            break;
+        }
+
+        ie += 2 + len;
+        ie_len -= 2 + len;
+    }
+}
+
+static void print_ie(const char *name, unsigned char *ie)
+{
+    printf("%s: %.2x, %.2x : ", name, ie[0], ie[1]);
+    print_buffer(ie + 2, ie[1]);
+}
+
+static void parse_ta(unsigned char *ie)
+{
+    print_ie("TA", ie);
+
+    printf("Timing Capabilities: %.2x ", ie[2]);
+    switch (ie[2]) {
+    case 0:
+        printf("\t # No standardized external time source.\n");
+        break;
+    case 1:
+        printf("\t # Timestamp offset based on UTC.\n");
+        printf("time_value:");
+        print_buffer(ie + 3, 10);
+        printf("time_error:");
+        print_buffer(ie + 3 + 10, 5);
+        break;
+    default:
+        printf("\t # Reserved value %.2x\n", ie[2]);
+        break;
+    }
+}
+
+static int rx_ta_frames_handler(struct nl_msg *msg, void *arg)
+{
+    struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
+    struct nlattr *tb[NL80211_ATTR_MAX + 1];
+
+    nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
+        genlmsg_attrlen(gnlh, 0), NULL);
+
+    if (gnlh->cmd == NL80211_CMD_FRAME) {
+        printf("NL80211_CMD_FRAME\n");
+
+        if (tb[NL80211_ATTR_WIPHY])
+            printf("Wiphy index: %d\n", nla_get_u32(tb[NL80211_ATTR_WIPHY]));
+        else
+            printf("Wiphy index: not present\n");
+
+        if (tb[NL80211_ATTR_WDEV])
+            printf("Wdev ID: %llx\n", nla_get_u64(tb[NL80211_ATTR_WDEV]));
+        else
+            printf("Wdev ID: not present\n");
+
+        if (tb[NL80211_ATTR_WIPHY_FREQ])
+            printf("Frequency: %d\n", nla_get_u32(tb[NL80211_ATTR_WIPHY_FREQ]));
+        else
+            printf("Frequency: not presenet\n");
+
+        if (tb[NL80211_ATTR_RX_SIGNAL_DBM])
+            printf("Signal strength (mBm): %d\n",
+                    nla_get_u32(tb[NL80211_ATTR_RX_SIGNAL_DBM]));
+        else
+            printf("Signal strength (mBm): not present\n");
+
+        if (tb[NL80211_ATTR_FRAME]) {
+            int length = nla_len(tb[NL80211_ATTR_FRAME]);
+            uint8_t *data = nla_data(tb[NL80211_ATTR_FRAME]);
+            uint8_t *data_end = data + length;
+            struct ta_ies ies;
+            int i;
+
+            printf("Frame:");
+            for (i = 0; i < length; i++) {
+                if (i % 16 == 0)
+                    printf("\n    ");
+                printf("%02x ", data[i]);
+            }
+            printf("\n");
+
+            print_wifi_header((const ieee80211_hdr_t *) data);
+            data += sizeof(ieee80211_hdr_t);
+
+            printf("Timestamp: 0x %.2x %.2x %.2x %.2x  %.2x %.2x %.2x %.2x \n",
+                        data[7], data[6], data[5], data[4],
+                        data[3], data[2], data[1], data[0]);
+            data += 8;
+
+            printf("Capability: 0x %.2x %.2x \n", data[1], data[0]);
+            data += 2;
+
+            printf("IE:\n");
+            length = data_end - data;
+
+            memset(&ies, 0, sizeof(struct ta_ies));
+            parse_ta_ie(data, length, &ies);
+
+            if (ies.country)
+                print_ie("country", ies.country);
+
+            if (ies.power_constraint)
+                print_ie("power_constraint", ies.power_constraint);
+
+            if (ies.ta)
+                parse_ta(ies.ta);
+
+            if (ies.extened_capabilities)
+                print_ie("extened_capabilities", ies.extened_capabilities);
+
+            for (i=0; i < MAX_TA_IE_VENDOR_NUM; i++) {
+                if (ies.vendor[i]) {
+                    char name[16];
+                    snprintf(name, 16, "ies.vendor[%d]", i);
+                    print_ie(name, ies.vendor[i]);
+                }
+            }
+            printf("\n");
+
+            {
+                static int index = 0;
+                printf("index %d\n", index++);
+            }
+            printf("\n");
+        } else {
+            printf("Frame: not present\n");
+        }
+    } else {
+        printf("Unknown netlink command. gnlh->cmd == %d\n", gnlh->cmd);
+    }
+
+    return NL_SKIP;
+}
+
+void dsrc_ocb_rx_ta_frames(char *interface)
+{
+    struct nl80211_state state;
+    struct nl_cb *cb;
+    int err = 1;
+
+    /* Get the interface index number */
+    if (!if_nametoindex(interface)) {
+        printf("nl80211: %s interface not found!\n", interface);
+        return;
+    }
+
+    if (state_init(&state))
+        return;
+
+    cb = nl_cb_clone(state.nl_cb);
+    if (!cb)
+        goto out;
+    nl_cb_set(cb, NL_CB_MSG_IN, NL_CB_CUSTOM, rx_ta_frames_handler, &err);
+    nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, ack_handler, &err);
+
+    dsrc_ocb_register_for_ta_frames(&state, interface);
 
     /* Loop waiting for a response */
     while (err > 0) {

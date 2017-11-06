@@ -83,8 +83,8 @@ help:
 
 dsrc_config: $(BINDIR) $(BINDIR)/dsrc_config
 
-$(BINDIR)/dsrc_config: $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o
-	${CC} $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_nl.o \
+$(BINDIR)/dsrc_config: $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
+	${CC} $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o \
 		-o $(BINDIR)/dsrc_config ${LDFLAGS}
 	cp dcc.dat $(BINDIR)/dcc.dat
 

@@ -106,6 +106,7 @@ struct dsrc_config_params {
     struct dsrc_channel channels[2];
     uint32_t repeat_rate;
     uint32_t flags;
+    uint32_t max_duration;
 };
 
 /**
@@ -118,7 +119,7 @@ void dsrc_config_usage()
     printf("Defaults: interface wlanocb0, channel 5860\n");
     printf("-c <command> : \n");
     printf("    set_config, ndl_update, get_stats, stats_event, \n");
-    printf("    clear_stats, set_utc, start_ta, stop_ta, get_tsf, rx_vsa\n");
+    printf("    clear_stats, set_utc, start_ta, stop_ta, get_tsf, rx_vsa, rx_ta\n");
     printf("-o <channel options> : \n");
     printf("    Used for set_config, get_stats, start_ta and stop_ta. \n");
     printf("    num_channels={1|2} : \n");
@@ -152,6 +153,9 @@ void dsrc_config_usage()
     printf("-r <repeat rate> : \n");
     printf("    Number of times the TA frame will be sent in a 5 seconds interval.\n");
     printf("    Used for the start_ta command.\n");
+    printf("-m <max duration> : \n");
+    printf("    Max duration after last TA frame received that time is synced for scheduling channel switch.\n");
+    printf("    Used for the set_config command.\n");
 }
 
 int dsrc_config_get_options(int argc, char *argv[],
@@ -164,7 +168,7 @@ int dsrc_config_get_options(int argc, char *argv[],
     params->interface = "wlanocb0";
     params->cmd = "set_config";
 
-    while ((c = getopt(argc, argv, "c:i:o:df:r:h?")) != -1) {
+    while ((c = getopt(argc, argv, "c:i:o:df:r:m:h?")) != -1) {
         switch (c) {
             case 'c':
                 params->cmd = optarg;
@@ -180,6 +184,9 @@ int dsrc_config_get_options(int argc, char *argv[],
                 break;
             case 'r':
                 params->repeat_rate = strtoul(optarg, NULL, 10);
+                break;
+            case 'm':
+                params->max_duration = strtoul(optarg, NULL, 10);
                 break;
             case 'h':
             case '?':
@@ -426,7 +433,7 @@ bail:
 }
 
 int dsrc_set_config(char *interface, unsigned char num_channels,
-    struct dsrc_channel channels[2], int enable_dcc, unsigned int flags)
+    struct dsrc_channel channels[2], int enable_dcc, unsigned int flags, unsigned int ta_max_duration)
 {
     dsrc_ocb_config_channel_t chan[2] = { {0} };
     dsrc_ocb_config_sched_t sched[2] = { {0} };
@@ -517,7 +524,7 @@ int dsrc_set_config(char *interface, unsigned char num_channels,
 
     /* Pass NDL chan and active states down. */
     return dsrc_ocb_set_config(interface, num_channels, chan, dcc_chan,
-        num_channels, sched, num_active_states, state_cfg, flags);
+        num_channels, sched, num_active_states, state_cfg, flags, ta_max_duration);
 }
 
 int dsrc_update_ndl(char *interface)
@@ -606,6 +613,11 @@ void dsrc_rx_vsa_frames(char *interface)
     dsrc_ocb_rx_vsa_frames(interface);
 }
 
+void dsrc_rx_ta_frames(char *interface)
+{
+    dsrc_ocb_rx_ta_frames(interface);
+}
+
 int main(int argc, char **argv)
 {
     struct dsrc_config_params params = {0};
@@ -625,7 +637,7 @@ int main(int argc, char **argv)
 
     if (!strcmp(params.cmd, "set_config"))
         rc = dsrc_set_config(params.interface, params.num_channels,
-            params.channels, params.enable_dcc, params.flags);
+            params.channels, params.enable_dcc, params.flags, params.max_duration);
     else if (!strcmp(params.cmd, "set_utc"))
         rc = dsrc_set_utc_time(params.interface);
     else if (!strcmp(params.cmd, "start_ta"))
@@ -647,6 +659,8 @@ int main(int argc, char **argv)
         rc = dsrc_get_tsf_timer(params.interface);
     else if (!strcmp(params.cmd, "rx_vsa"))
         dsrc_rx_vsa_frames(params.interface);
+    else if (!strcmp(params.cmd, "rx_ta"))
+        dsrc_rx_ta_frames(params.interface);
     else
         dsrc_config_usage();
 
