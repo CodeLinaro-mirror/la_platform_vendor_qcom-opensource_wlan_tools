@@ -70,13 +70,14 @@ struct dsrc_tx_per_pkt_stats {
 
 struct dsrc_per_chan_stats {
     uint32_t chan_freq;
-    uint32_t measurement_period;
-    uint32_t on_chan_us;
-    uint32_t on_chan_ratio;
-    uint32_t tx_duration_us;
-    uint32_t rx_duration_us;
     uint32_t chan_busy_ratio;
-    uint32_t tx_pkts;
+    uint64_t measurement_period;
+    uint64_t tx_duration_us;
+    uint64_t rx_duration_us;
+    uint64_t on_chan_us;
+    uint32_t on_chan_ratio;
+    uint32_t tx_mpdus;
+    uint32_t tx_msdus;
     uint32_t rx_succ_pkts;
     uint32_t rx_fail_pkts;
 };
@@ -84,7 +85,7 @@ struct dsrc_per_chan_stats {
 struct dsrc_chan_stats {
     uint32_t chan_count;
     struct dsrc_per_chan_stats stats[2];
-};
+} __attribute__ ((packed));
 
 struct dsrc_diag_opts {
     char *interface;
@@ -209,13 +210,14 @@ static void dsrc_display_chan_stats(struct dsrc_chan_stats *chan_stats)
     for (i = 0; i < chan_stats->chan_count; i ++) {
        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
                        "channel_frequence=%d\n"
-                       "measurement_period_us=%u\n"
-                       "on_channel_us=%u\n"
+                       "measurement_period_us=%llu\n"
+                       "on_channel_us=%llu\n"
                        "on_chan_ratio_percent=%d\n"
-                       "tx_duration_us=%u\n"
-                       "rx_duration_us=%u\n"
+                       "tx_duration_us=%llu\n"
+                       "rx_duration_us=%llu\n"
                        "channel_busy_ratio_percent=%d\n"
-                       "tx_packets_number=%u\n"
+                       "tx_mpdus=%u\n"
+                       "tx_msdus=%u\n"
                        "rx_success_packets=%u\n"
                        "rx_fail_packets=%u\n\n",
                        chan_stats->stats[i].chan_freq,
@@ -225,7 +227,8 @@ static void dsrc_display_chan_stats(struct dsrc_chan_stats *chan_stats)
                        chan_stats->stats[i].tx_duration_us,
                        chan_stats->stats[i].rx_duration_us,
                        chan_stats->stats[i].chan_busy_ratio,
-                       chan_stats->stats[i].tx_pkts,
+                       chan_stats->stats[i].tx_mpdus,
+                       chan_stats->stats[i].tx_msdus,
                        chan_stats->stats[i].rx_succ_pkts,
                        chan_stats->stats[i].rx_fail_pkts);
     }
