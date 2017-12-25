@@ -91,7 +91,6 @@ void dsrc_tx_usage(void)
     printf("Defaults: interface wlanocb0, channel 5860, no dump\n");
     printf("-h : this message\n");
     printf("-d : dump TX packet\n");
-    printf("-n : no TX control header\n");
     printf("-m [MCS index] : (data rates @ 20 MHz BW\n");
     printf("    0: 6 MBPS\n");
     printf("    1: 9 MBPS\n");
@@ -131,7 +130,7 @@ void dsrc_tx_usage(void)
  * Side Effects: interface and channel will get filled in
  ******************************************************************************/
 static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
-                           uint8_t *dump_opt, uint8_t *no_tx_ctrl_opt,
+                           uint8_t *dump_opt,
                            struct dsrc_ocb_tx_ctrl_hdr *tx_ctrl_hdr,
                            uint32_t *interval_btw_pkts, uint32_t *num_packets,
                            uint8_t *enable_stream, uint8_t *enable_count,
@@ -144,7 +143,6 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
     /* defaults */
     *interface = "wlanocb0";
     *dump_opt  = 0;
-    *no_tx_ctrl_opt = 0;
     *interval_btw_pkts = 0;
     *num_packets = 0;
     *enable_stream = 0;
@@ -158,7 +156,7 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
     tx_ctrl_hdr->version = 1;
     tx_ctrl_hdr->length = sizeof(*tx_ctrl_hdr);
 
-    while ((c = getopt(argc, argv, "i:dh?c:p:m:r:t:s:na:o:x:k:l:f:ev")) != -1) {
+    while ((c = getopt(argc, argv, "i:dh?c:p:m:r:t:s:a:o:x:k:l:f:ev")) != -1) {
         switch(c) {
         case 'c':
             tx_ctrl_hdr->channel_freq = strtoul(optarg, NULL, 10);
@@ -168,9 +166,6 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
             break;
         case 'd':
             *dump_opt = 1;
-            break;
-        case 'n':
-            *no_tx_ctrl_opt = 1;
             break;
         case 'p':
             tx_ctrl_hdr->flags.b.valid_pwr = 1;
@@ -215,9 +210,11 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
             *input_file = optarg;
             break;
         case 'e':
+            tx_ctrl_hdr->flags.b.valid_eth_mode = 1;
             *eth_mode = 1;
             break;
         case 'v':
+            tx_ctrl_hdr->flags.b.valid_eth_mode = 0;
             *eth_mode = 0;
             *vendor_specific_action = 1;
             break;
@@ -308,7 +305,6 @@ int main(int argc, char *argv[])
     int rc = 0;
     char *interface = NULL;
     uint8_t dump_opt = 0;
-    uint8_t no_tx_ctrl_opt = 0;
     struct dsrc_ocb_tx_ctrl_hdr tx_ctrl_hdr = {0};
     uint32_t interval_btw_pkts;
     uint32_t num_packets, payload_length;
@@ -322,7 +318,7 @@ int main(int argc, char *argv[])
     signal(SIGINT, dsrc_tx_sigint_handler);
 
     rc = dsrc_tx_getopts(argc, argv, &interface, &dump_opt,
-                         &no_tx_ctrl_opt, &tx_ctrl_hdr, &interval_btw_pkts,
+                         &tx_ctrl_hdr, &interval_btw_pkts,
                          &num_packets, &enable_stream, &enable_count,
                          &payload_length, &input_file, &eth_mode,
                          &vendor_specific_action);
@@ -387,8 +383,7 @@ int main(int argc, char *argv[])
         packet_len += sizeof(eth_hdr_t);
     }
 
-    if (!no_tx_ctrl_opt)
-        packet_len += sizeof(struct dsrc_ocb_tx_ctrl_hdr) + sizeof(eth_hdr_t);
+    packet_len += sizeof(struct dsrc_ocb_tx_ctrl_hdr) + sizeof(eth_hdr_t);
     packet = malloc(packet_len);
     if (0 == packet) {
         goto bail;
@@ -396,20 +391,16 @@ int main(int argc, char *argv[])
 
     packet_ptr = packet;
 
-    /* If we are including the TX control header,
-       copy the TX control header to the packet. */
-    if (!no_tx_ctrl_opt)
-    {
-        /* First the ethernet header to indicate that the TX control header
-           follows. */
-        memset(&eth_hdr, 0, sizeof(eth_hdr_t));
-        eth_hdr.ether_type = htons(LOCAL_ETH_P_QCOM_TX);
-        memcpy(packet_ptr, &eth_hdr, sizeof(eth_hdr_t));
-        packet_ptr += sizeof(eth_hdr_t);
-        /* And then the TX control header. */
-        memcpy(packet_ptr, &tx_ctrl_hdr, sizeof(struct dsrc_ocb_tx_ctrl_hdr));
-        packet_ptr += sizeof(tx_ctrl_hdr);
-    }
+    /* copy the TX control header to the packet.
+     * First the ethernet header to indicate that
+     * the TX control header follows. */
+    memset(&eth_hdr, 0, sizeof(eth_hdr_t));
+    eth_hdr.ether_type = htons(LOCAL_ETH_P_QCOM_TX);
+    memcpy(packet_ptr, &eth_hdr, sizeof(eth_hdr_t));
+    packet_ptr += sizeof(eth_hdr_t);
+    /* And then the TX control header. */
+    memcpy(packet_ptr, &tx_ctrl_hdr, sizeof(struct dsrc_ocb_tx_ctrl_hdr));
+    packet_ptr += sizeof(tx_ctrl_hdr);
 
     /* Now we need the ethernet header for the packet. */
     if (!eth_mode) {

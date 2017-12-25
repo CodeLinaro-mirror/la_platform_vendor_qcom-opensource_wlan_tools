@@ -126,7 +126,9 @@ struct dsrc_ocb_tx_ctrl_hdr {
                 /**< Bit 4; if set, the Tx expire TSF specification is valid. */
                 valid_tid:            1,
                 /**< Bit 5; if set, TID is valid. */
-                reserved0_15_6:      10;
+                valid_eth_mode:       1,
+                /**< Bit 6; if set, packet with 802.3 header. or 802.11 header */
+                reserved0_15_7:       9;
                 /**< Bits 15:6; unused, set to 0x0. */
         } b;
         /* the union of all flags */
