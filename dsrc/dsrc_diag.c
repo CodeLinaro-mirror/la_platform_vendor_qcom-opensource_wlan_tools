@@ -51,7 +51,11 @@
 #define WLAN_DEBUGFS_CHAN_STATS "dsrc_chan_stats"
 #define WLAN_DEBUGFS_TX_STATS "dsrc_tx_stats"
 
+#define MAC_ADDRESS_STR "%02x:%02x:%02x:%02x:%02x:%02x"
+#define MAC_ADDRESS_ARRAY(a) (a)[0], (a)[1], (a)[2], (a)[3], (a)[4], (a)[5]
+
 #define INVALID_TX_POWER_VAL (255)
+#define WLAN_DSRC_MAX_BUF_LEN 4096
 
 static unsigned long tx_stats_count = 0;
 
@@ -64,6 +68,24 @@ struct dsrc_tx_per_pkt_stats {
     uint8_t mac_address[6];
 };
 
+struct dsrc_per_chan_stats {
+    uint32_t chan_freq;
+    uint32_t measurement_period;
+    uint32_t on_chan_us;
+    uint32_t on_chan_ratio;
+    uint32_t tx_duration_us;
+    uint32_t rx_duration_us;
+    uint32_t chan_busy_ratio;
+    uint32_t tx_pkts;
+    uint32_t rx_succ_pkts;
+    uint32_t rx_fail_pkts;
+};
+
+struct dsrc_chan_stats {
+    uint32_t chan_count;
+    struct dsrc_per_chan_stats stats[2];
+};
+
 struct dsrc_diag_opts {
     char *interface;
     char *tx_stats_cmd;
@@ -73,8 +95,7 @@ struct dsrc_diag_opts {
 /*******************************************************************************
  * Usage message
  ******************************************************************************/
-static
-void dsrc_diag_usage(void)
+static void dsrc_diag_usage(void)
 {
     printf("Usage: dsrc_diag [-c | -t] [-i <interface>]\n");
     printf("Defaults: interface wlanocb0, print to stdout\n");
@@ -92,8 +113,8 @@ void dsrc_diag_usage(void)
  *
  * @return int 0 on success; -1 on error
  ******************************************************************************/
-static
-int dsrc_diag_getopts(int argc, char *argv[], struct dsrc_diag_opts *opts)
+static int dsrc_diag_getopts(int argc, char *argv[],
+                             struct dsrc_diag_opts *opts)
 {
 #define OPT_STRING "i:c:t:h?"
     int c;
@@ -131,8 +152,7 @@ exit:
     return rc;
 }
 
-static
-void dsrc_diag_signal_handler(int sig_num)
+static void dsrc_diag_signal_handler(int sig_num)
 {
     if(tx_stats_count) {
         printf("Got %lu per packet tx stats\n", tx_stats_count);
@@ -141,22 +161,157 @@ void dsrc_diag_signal_handler(int sig_num)
     exit(sig_num);
 }
 
-static
-int dsrc_diag_read_channel_stats(void)
+static int dsrc_diag_enable_chan_stats(int fd)
 {
+    ssize_t count;
+
+    /*DSRC debugfs command option:
+     * [cmd_id] [cmd_param]
+     * cmd_id=1 : config channel stats parameters:[enable|disable]
+     * cmd_param=1 : enable dsrc channle statsticts.
+     */
+    count = write(fd, "1 1", 3);
+    if (count < 0) {
+        printf("Error enable wlan dsrc chan stats!\n");
+        return -1;
+    }
+
     return 0;
 }
 
-static
-int dsrc_diag_parse_channel_stats_cmd(const char *cmd)
+static int dsrc_diag_disable_chan_stats(int fd)
 {
-    dsrc_diag_read_channel_stats();
+    ssize_t count;
+
+    /*DSRC debugfs command option:
+     * [cmd_id] [cmd_param]
+     * cmd_id=1 : config channel stats parameters:[enable|disable]
+     * cmd_param=0 : disable dsrc channle statsticts.
+     */
+    count = write(fd, "1 0", 3);
+    if (count < 0) {
+        printf("Error disable wlan dsrc chan stats!\n");
+        return -1;
+    }
 
     return 0;
 }
 
-static
-int dsrc_diag_enable_tx_stats(int fd, int enable)
+static void dsrc_display_chan_stats(struct dsrc_chan_stats *chan_stats)
+{
+    char buf[WLAN_DSRC_MAX_BUF_LEN];
+    int i, len;
+
+    len = snprintf(buf, WLAN_DSRC_MAX_BUF_LEN,
+                   "DSRC Radio Channel Statistics\n");
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                    "Channel Count = %d\n", chan_stats->chan_count);
+    for (i = 0; i < chan_stats->chan_count; i ++) {
+       len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                       "channel_frequence=%d\n"
+                       "measurement_period_us=%u\n"
+                       "on_channel_us=%u\n"
+                       "on_chan_ratio_percent=%d\n"
+                       "tx_duration_us=%u\n"
+                       "rx_duration_us=%u\n"
+                       "channel_busy_ratio_percent=%d\n"
+                       "tx_packets_number=%u\n"
+                       "rx_success_packets=%u\n"
+                       "rx_fail_packets=%u\n\n",
+                       chan_stats->stats[i].chan_freq,
+                       chan_stats->stats[i].measurement_period,
+                       chan_stats->stats[i].on_chan_us,
+                       chan_stats->stats[i].on_chan_ratio,
+                       chan_stats->stats[i].tx_duration_us,
+                       chan_stats->stats[i].rx_duration_us,
+                       chan_stats->stats[i].chan_busy_ratio,
+                       chan_stats->stats[i].tx_pkts,
+                       chan_stats->stats[i].rx_succ_pkts,
+                       chan_stats->stats[i].rx_fail_pkts);
+    }
+    buf[len] = '\0';
+    printf("%s\n\n", buf);
+}
+
+static int dsrc_diag_read_chan_stats(int fd)
+{
+    ssize_t count;
+    uint32_t chan_count;
+    struct dsrc_chan_stats chan_stats_info = { 0 };
+
+    /*DSRC debugfs command option:
+     * [cmd_id] [cmd_param]. i.e.: "2 1 5860", "2 2".
+     * cmd_id=2 : Request channel stats parameters
+     * cmd_param=1 : Request one chan stats, need chan frequence provided.
+     * cmd_param=2 : Rqquest all configured channel statsticts.
+     */
+    count = write(fd, "2 2", 3);
+    if (count < 0) {
+        printf("Error Request wlan dsrc chan stats!\n");
+        return -1;
+    }
+
+    memset(&chan_stats_info, 0, sizeof(chan_stats_info));
+    count = read(fd, &chan_stats_info, sizeof(chan_stats_info));
+    if (count < 0) {
+        printf("Error read wlan dsrc chan stats!\n");
+        return -1;
+    }
+
+    chan_count = chan_stats_info.chan_count;
+    if (!chan_count) {
+        printf("Error channel count in statistics report.\n");
+        return -1;
+    }
+    if (count != (chan_count * sizeof(struct dsrc_per_chan_stats) +
+                  sizeof(chan_count))) {
+        printf("Error buffer length in channel statistics report.");
+        return -1;
+    }
+
+    dsrc_display_chan_stats(&chan_stats_info);
+
+    return 0;
+}
+
+static int dsrc_diag_parse_channel_stats_cmd(const char *cmd)
+{
+    int ret = -1;
+    int fd = -1;
+
+    ret = chdir(WLAN_DEBUGFS_DIR_PATH);
+    if (ret) {
+        printf("Error change to wlan debugfs dir!\n");
+        goto exit;
+    }
+
+    fd = open(WLAN_DEBUGFS_CHAN_STATS, O_RDWR);
+    if (fd < 0) {
+        printf("Error open wlan debugfs %s!\n", WLAN_DEBUGFS_CHAN_STATS);
+        goto exit;
+    }
+
+    if (!strcmp(cmd, "enable")) {
+        ret = dsrc_diag_enable_chan_stats(fd);
+    } else if (!strcmp(cmd, "disable")) {
+        ret = dsrc_diag_disable_chan_stats(fd);
+    } else if (!strcmp(cmd, "read")) {
+        ret = dsrc_diag_read_chan_stats(fd);
+    } else {
+       printf("Not supported dsrc channel statistics command.\n");
+       printf("DSRC Channel Staticts command usage:\n");
+       printf("dsrc_diag -c [enable|disable|read]\n");
+       ret = -1;
+    }
+
+exit:
+    if (fd >= 0) {
+        close(fd);
+    }
+    return ret;
+}
+
+static int dsrc_diag_enable_tx_stats(int fd, int enable)
 {
     int ret = 0;
     ssize_t n;
@@ -174,27 +329,40 @@ int dsrc_diag_enable_tx_stats(int fd, int enable)
     return ret;
 }
 
-static
-void print_per_pkt_tx_stats(struct dsrc_tx_per_pkt_stats *stats)
+static void dsrc_display_per_pkt_tx_stats(
+    struct dsrc_tx_per_pkt_stats *stats)
 {
-    printf("seq_no: %u\n", stats->seq_no);
-    printf("channel freq: %u\n", stats->chan_freq);
-    printf("data rate: MCS%u\n", stats->datarate);
-    printf("tx power: ");
-    if (INVALID_TX_POWER_VAL == stats->tx_power) {
-        printf("invalid!\n");
-    } else {
-        printf("%u\n", stats->tx_power);
-    }
-    printf("channel width: %u\n", stats->bandwidth);
-    printf("MAC address:");
-    print_buffer(stats->mac_address, sizeof(stats->mac_address));
-    printf("Got %lu per packet tx stats\n", tx_stats_count);
-    printf ("\n");
+    char buf[WLAN_DSRC_MAX_BUF_LEN];
+    int len;
+
+    len = snprintf(buf, WLAN_DSRC_MAX_BUF_LEN,
+                   "DSRC TX Packets Statistics\n");
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                    "tx_stats_count=%lu\n", tx_stats_count);
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                    "sequence_number=%u\n"
+                    "channel_frequence=%u\n"
+                    "data_rate=MCS%u\n",
+                    stats->seq_no,
+                    stats->chan_freq,
+                    stats->datarate);
+    if (INVALID_TX_POWER_VAL == stats->tx_power)
+        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                        "tx_power=invalid!\n");
+    else
+        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                        "tx_power=%u\n", stats->tx_power);
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                    "channel_bandwidth=%u\n", stats->bandwidth);
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+                    "MAC_address=" MAC_ADDRESS_STR,
+                    MAC_ADDRESS_ARRAY(stats->mac_address));
+
+    buf[len] = '\0';
+    printf("%s\n\n", buf);
 }
 
-static
-int dsrc_diag_read_tx_stats(int fd)
+static int dsrc_diag_read_tx_stats(int fd)
 {
     int ret = 0;
     ssize_t n = -1;
@@ -208,7 +376,7 @@ int dsrc_diag_read_tx_stats(int fd)
             goto exit;
         } else if (n == sizeof(stats)) {
             tx_stats_count++;
-            print_per_pkt_tx_stats(&stats);
+            dsrc_display_per_pkt_tx_stats(&stats);
         }
     } while (n > 0);
 
@@ -216,8 +384,7 @@ exit:
     return ret;
 }
 
-static
-int dsrc_diag_parse_tx_stats_cmd(const char *cmd)
+static int dsrc_diag_parse_tx_stats_cmd(const char *cmd)
 {
     int ret = -1;
     int fd = -1;
@@ -230,7 +397,7 @@ int dsrc_diag_parse_tx_stats_cmd(const char *cmd)
 
     fd = open(WLAN_DEBUGFS_TX_STATS, O_RDWR);
     if (fd < 0) {
-        printf("Error open wlan debugfs tx_stats!\n");
+        printf("Error open wlan debugfs %s!\n", WLAN_DEBUGFS_TX_STATS);
         goto exit;
     }
 
@@ -240,6 +407,10 @@ int dsrc_diag_parse_tx_stats_cmd(const char *cmd)
         ret = dsrc_diag_enable_tx_stats(fd, 1);
     } else if (!strcmp(cmd, "disable")) {
         ret = dsrc_diag_enable_tx_stats(fd, 0);
+    } else {
+       printf("Not supported dsrc tx packets statistics command.\n");
+       printf("DSRC TX Packets Staticts command usage:\n");
+       printf("dsrc_diag -t [enable|disable|read]\n");
     }
 
 exit:
@@ -252,7 +423,7 @@ exit:
 int main(int argc, char *argv[])
 {
     int rc = 0;
-    struct dsrc_diag_opts opts = { 0, };
+    struct dsrc_diag_opts opts = { 0 };
 
     signal(SIGINT, dsrc_diag_signal_handler);
 
