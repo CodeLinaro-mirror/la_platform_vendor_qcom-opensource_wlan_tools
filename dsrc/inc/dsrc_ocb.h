@@ -181,6 +181,8 @@ struct dsrc_ocb_tx_ctrl_hdr {
  * This structure is preceded by an Ethernet header with
  * the proto field set to 0x8152. This struct includes various Rx
  * paramaters, including RSSI, data rate, and center frequency.
+ *
+ * RSSI = Power - NF(Noise Floor), so we can get Power = RSSI + NF.
  */
 struct dsrc_ocb_rx_stats_hdr {
     uint16_t version;
@@ -193,6 +195,8 @@ struct dsrc_ocb_rx_stats_hdr {
     /**< Combined received signal strength indicator (RSSI) from all chains. */
     int16_t rssi[4];
     /**< RSSI for chains 0 through 3 (for 20 MHz bandwidth). */
+    int8_t noise_floor[4];
+    /**< Noise floor for chain 0-3, only chain0/1 valid for DSRC. */
     uint32_t tsf32;
     /**< Timestamp in TSF units. */
     uint32_t timestamp_microsec;

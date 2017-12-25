@@ -171,15 +171,24 @@ void print_epd_header(const ieee80211_epd_hdr_t *epd_header)
 static
 void print_rx_stats(const struct dsrc_ocb_rx_stats_hdr* rx_stats)
 {
+    int i;
+
     printf("RX Stats Header:\n");
     printf("  Version = %d\n", rx_stats->version);
     printf("  Length = %d\n", rx_stats->length);
     printf("  Channel = %u\n", rx_stats->channel_freq);
     printf("  RSSI Cmb = %d\n", rx_stats->rssi_cmb);
-    printf("  RSSI Chain 0 = %d\n", rx_stats->rssi[0]);
-    printf("  RSSI Chain 1 = %d\n", rx_stats->rssi[1]);
-    printf("  RSSI Chain 2 = %d\n", rx_stats->rssi[2]);
-    printf("  RSSI Chain 3 = %d\n", rx_stats->rssi[3]);
+    for (i = 0; i < 4; i++) {
+        printf("  RSSI Chain %d = %d\n", i, rx_stats->rssi[i]);
+    }
+    for (i = 0; i < 4; i++) {
+        printf("  Noise floor Chain %d = %d\n", i, rx_stats->noise_floor[i]);
+    }
+    /* Power = RSSI + NF */
+    for (i = 0; i < 4; i++) {
+        printf("  Power Chain %d = %d\n", i,
+            (rx_stats->rssi[i] + rx_stats->noise_floor[i]));
+    }
     printf("  Data Rate = %d\n", rx_stats->datarate);
     printf("  Timestamp (microsecond) = %u\n", rx_stats->timestamp_microsec);
     printf("  Timestamp (submicrosecond) = %u\n", rx_stats->timestamp_submicrosec);
