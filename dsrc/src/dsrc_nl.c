@@ -392,7 +392,8 @@ static int dsrc_nl_common(char *interface, struct nl80211_state *state,
 int dsrc_ocb_set_config(char *interface, int num_channels,
     dsrc_ocb_config_channel_t *chan, dcc_ndl_chan *ndl_chan, int sched_size,
     dsrc_ocb_config_sched_t *sched, int num_active_states,
-    dcc_ndl_active_state_config *state_cfg, unsigned int flags, unsigned int ta_max_duration)
+    dcc_ndl_active_state_config *state_cfg, unsigned int flags,
+    struct dsrc_ocb_tx_ctrl_hdr *tx_ctrl_hdr, unsigned int ta_max_duration)
 {
     struct nl80211_state state;
     struct nl_msg *msg = NULL;
@@ -435,6 +436,11 @@ int dsrc_ocb_set_config(char *interface, int num_channels,
     }
 
     NLA_PUT_U32(msg, QCA_WLAN_VENDOR_ATTR_OCB_SET_CONFIG_FLAGS, flags);
+
+    if (tx_ctrl_hdr && tx_ctrl_hdr->version == 1) {
+        nla_put(msg, QCA_WLAN_VENDOR_ATTR_OCB_SET_CONFIG_DEF_TX_PARAM,
+                num_channels * sizeof(struct dsrc_ocb_tx_ctrl_hdr), tx_ctrl_hdr);
+    }
 
     NLA_PUT_U32(msg, QCA_WLAN_VENDOR_ATTR_OCB_SET_CONFIG_TA_MAX_DURATION, ta_max_duration);
 
