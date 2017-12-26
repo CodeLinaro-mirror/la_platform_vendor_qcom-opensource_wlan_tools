@@ -296,7 +296,7 @@ int dsrc_channel_config_freq(dsrc_ocb_config_channel_t *chan, int chan_num)
     if (chan == NULL)
         return -1;
 
-    for (i = 0; i < sizeof(ocb_valid_channels); i++) {
+    for (i = 0; i < sizeof(ocb_valid_channels) / sizeof(int); i++) {
         if (chan_num == ocb_valid_channels[i]) {
             valid_chan_num = 1;
             break;

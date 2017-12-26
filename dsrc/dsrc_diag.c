@@ -203,12 +203,12 @@ static void dsrc_display_chan_stats(struct dsrc_chan_stats *chan_stats)
     char buf[WLAN_DSRC_MAX_BUF_LEN];
     int i, len;
 
-    len = snprintf(buf, WLAN_DSRC_MAX_BUF_LEN,
+    len = snprintf(buf, WLAN_DSRC_MAX_BUF_LEN - 1,
                    "DSRC Radio Channel Statistics\n");
-    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                     "Channel Count = %d\n", chan_stats->chan_count);
     for (i = 0; i < chan_stats->chan_count; i ++) {
-       len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+       len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                        "channel_frequence=%d\n"
                        "measurement_period_us=%llu\n"
                        "on_channel_us=%llu\n"
@@ -338,11 +338,11 @@ static void dsrc_display_per_pkt_tx_stats(
     char buf[WLAN_DSRC_MAX_BUF_LEN];
     int len;
 
-    len = snprintf(buf, WLAN_DSRC_MAX_BUF_LEN,
+    len = snprintf(buf, WLAN_DSRC_MAX_BUF_LEN - 1,
                    "DSRC TX Packets Statistics\n");
-    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                     "tx_stats_count=%lu\n", tx_stats_count);
-    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                     "sequence_number=%u\n"
                     "channel_frequence=%u\n"
                     "data_rate=MCS%u\n",
@@ -350,14 +350,14 @@ static void dsrc_display_per_pkt_tx_stats(
                     stats->chan_freq,
                     stats->datarate);
     if (INVALID_TX_POWER_VAL == stats->tx_power)
-        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                         "tx_power=invalid!\n");
     else
-        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+        len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                         "tx_power=%u\n", stats->tx_power);
-    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                     "channel_bandwidth=%u\n", stats->bandwidth);
-    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len,
+    len += snprintf(buf + len, WLAN_DSRC_MAX_BUF_LEN - len - 1,
                     "MAC_address=" MAC_ADDRESS_STR,
                     MAC_ADDRESS_ARRAY(stats->mac_address));
 

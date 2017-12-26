@@ -501,6 +501,8 @@ bail:
 
     free(packet);   /* packet == 0 if unallocated */
     (void)dsrc_socket_closeif(&raw_socket);
+    if (input_fd != -1)
+        close(input_fd);
 
     return rc;
 }
