@@ -35,6 +35,7 @@
  */
 
 #include <stdio.h>
+#include <unistd.h>
 #include <time.h>
 #include <sys/socket.h>
 #include <linux/if_ether.h>
@@ -47,6 +48,7 @@
 #include "nl80211_copy.h"
 #include "dsrc_nl.h"
 #include "dsrc_util.h"
+#include "wlan_ts.h"
 
 unsigned int if_nametoindex(const char *ifname);
 
@@ -154,12 +156,87 @@ static int family_handler(struct nl_msg *msg, void *arg)
     return NL_SKIP;
 }
 
+static struct nla_policy qca_wlan_vendor_get_temperature_resp[] = {
+    [QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE] = { .type = NLA_U32 },
+};
+
 static struct nla_policy qca_wlan_vendor_ocb_get_tsf_timer_resp[] = {
     [QCA_WLAN_VENDOR_ATTR_OCB_GET_TSF_RESP_TIMER_HIGH] =
         { .type = NLA_U32 },
     [QCA_WLAN_VENDOR_ATTR_OCB_GET_TSF_RESP_TIMER_LOW] =
         { .type = NLA_U32 },
 };
+
+static int temperature_rsp_handler(struct nl_msg *msg, void *arg)
+{
+    struct nlattr *data[NL80211_ATTR_MAX + 1];
+    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX + 1];
+    struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
+    int32_t *temperature = arg;
+
+    if (nla_parse(data, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
+            genlmsg_attrlen(gnlh, 0), NULL)) {
+        printf("nla_parse failed for response\n");
+        return -1;
+    }
+
+    if (!data[NL80211_ATTR_VENDOR_DATA]) {
+        printf("There is no vendor data in the response\n");
+        return -1;
+    }
+
+    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX,
+            data[NL80211_ATTR_VENDOR_DATA],
+            qca_wlan_vendor_get_temperature_resp)) {
+        printf("nla_parse failed for vendor_data\n");
+        return -1;
+    }
+
+    *temperature =
+        nla_get_u32(tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE]);
+
+    return NL_SKIP;
+}
+
+static int thermal_params_rsp_handler(struct nl_msg *msg, void *arg)
+{
+    struct nlattr *data[NL80211_ATTR_MAX + 1];
+    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_MAX + 1];
+    struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
+    struct wlan_ts_params *params = arg;
+
+    if (nla_parse(data, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
+            genlmsg_attrlen(gnlh, 0), NULL)) {
+        printf("nla_parse failed for response\n");
+        return -1;
+    }
+
+    if (!data[NL80211_ATTR_VENDOR_DATA]) {
+        printf("There is no vendor data in the response\n");
+        return -1;
+    }
+
+    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_MAX,
+             data[NL80211_ATTR_VENDOR_DATA], NULL)) {
+        printf("nla_parse failed for vendor_data\n");
+        return -1;
+    }
+
+    params->shutdown_enabled =
+        nla_get_u8(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SHUTDOWN_EN]);
+    params->shutdown_auto_enabled =
+        nla_get_u8(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SHUTDOWN_AUTO_EN]);
+    params->resume_thresh =
+        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_RESUME_THRESH]);
+    params->warning_thresh =
+        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_WARNING_THRESH]);
+    params->suspend_thresh =
+        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SUSPEND_THRESH]);
+    params->sample_rate =
+        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SAMPLE_RATE]);
+
+    return NL_SKIP;
+}
 
 /* Handle TSF timer response */
 static int tsf_timer_handler(struct nl_msg *msg,
@@ -352,6 +429,30 @@ static void *nl80211_cmd(struct nl80211_state *state,
                          struct nl_msg *msg, int flags, uint8_t cmd)
 {
     return genlmsg_put(msg, 0, 0, state->nl80211_id, 0, flags, cmd, 0);
+}
+
+static int dsrc_nl_get_multicast_id(struct nl80211_state *state,
+                                    const char *family, const char *group)
+{
+    struct nl_msg *msg;
+    int ret = -1;
+    struct family_data res = {group, -1};
+
+    msg = nlmsg_alloc();
+    if (!msg)
+        return -1;
+    genlmsg_put(msg, 0, 0, genl_ctrl_resolve(state->nl, "nlctrl"),
+                0, 0, CTRL_CMD_GETFAMILY, 0);
+    NLA_PUT_STRING(msg, CTRL_ATTR_FAMILY_NAME, family);
+
+    ret = send_and_recv_msgs(state, msg, family_handler, &res);
+    msg = NULL;
+    if (ret == 0)
+        ret = res.id;
+
+nla_put_failure:
+    nlmsg_free(msg);
+    return ret;
 }
 
 static int dsrc_nl_common(char *interface, struct nl80211_state *state,
@@ -595,6 +696,237 @@ nla_put_failure:
     return rc;
 }
 
+int wlan_get_temperature(char *interface, int32_t *temperature)
+{
+    struct nl80211_state state;
+    struct nl_msg *msg = NULL;
+    int rc = -1;
+
+    rc = dsrc_nl_common(interface, &state, &msg,
+        QCA_NL80211_VENDOR_SUBCMD_GET_TEMPERATURE);
+    if (rc) {
+        return rc;
+    }
+
+    /* Send the message and obtain the response */
+    rc = send_and_recv_msgs(&state, msg, temperature_rsp_handler, temperature);
+    msg = NULL;
+    if (rc) {
+        printf("nl80211: Error sending nl80211 command!\n");
+        goto nla_put_failure;
+    }
+
+    rc = 0;
+
+nla_put_failure:
+    if (msg)
+        nlmsg_free(msg);
+    state_deinit(&state);
+
+    return rc;
+}
+
+int wlan_get_thermal_params(char *interface, struct wlan_ts_params *params)
+{
+    struct nl80211_state state;
+    struct nl_msg *msg = NULL;
+    int rc = -1;
+
+    rc = dsrc_nl_common(interface, &state, &msg,
+        QCA_NL80211_VENDOR_SUBCMD_GET_THERMAL_PARAMS);
+    if (rc) {
+        return rc;
+    }
+
+    /* Send the message and obtain the response */
+    rc = send_and_recv_msgs(&state, msg, thermal_params_rsp_handler, params);
+    msg = NULL;
+    if (rc) {
+        printf("nl80211: Error sending nl80211 command!\n");
+        goto nla_put_failure;
+    }
+
+    rc = 0;
+
+nla_put_failure:
+    if (msg)
+        nlmsg_free(msg);
+    state_deinit(&state);
+
+    return rc;
+}
+
+/* This is a synchronous interface. */
+int wlan_thermal_suspend(char *interface, int suspend)
+{
+    struct nl80211_state state;
+    struct nl_msg *msg = NULL;
+    int rc = -1;
+    uint8_t subcmd = QCA_NL80211_VENDOR_SUBCMD_THERMAL_SUSPEND;
+
+    if (!suspend)
+        subcmd = QCA_NL80211_VENDOR_SUBCMD_THERMAL_RESUME;
+
+    rc = dsrc_nl_common(interface, &state, &msg, subcmd);
+    if (rc) {
+        return rc;
+    }
+
+    /* Send the message and obtain the response */
+    rc = send_and_recv_msgs(&state, msg, NULL, NULL);
+    msg = NULL;
+    if (rc) {
+        printf("nl80211: Error sending nl80211 command!\n");
+        goto nla_put_failure;
+    }
+
+    rc = 0;
+
+nla_put_failure:
+    if (msg)
+        nlmsg_free(msg);
+    state_deinit(&state);
+
+    return rc;
+}
+
+static int temperature_event_handler(struct nlattr **data, int32_t *temperature)
+{
+    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX + 1];
+
+    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX,
+                         data[NL80211_ATTR_VENDOR_DATA],
+                         NULL)) {
+        printf("nla_parse failed for vendor_data\n");
+        return -1;
+    }
+
+    if (!tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE]) {
+        printf("Temperature not present\n");
+        return -1;
+    }
+
+    *temperature =
+        nla_get_u32(tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE]);
+    printf("%s:%d, temperature:%d\n", __func__, __LINE__, *temperature);
+
+    return 0;
+}
+
+/* Handler for the periodical thermal event messages */
+static int thermal_event_handler(struct nl_msg *msg, void *arg)
+{
+    struct wlan_ts_event *event = (struct wlan_ts_event *)arg;
+    struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
+    struct nlattr *tb[NL80211_ATTR_MAX + 1];
+    uint32_t vendor_id, subcmd;
+
+    nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
+        genlmsg_attrlen(gnlh, 0), NULL);
+
+    if (gnlh->cmd != NL80211_CMD_VENDOR)
+        return NL_SKIP;
+
+    if (!tb[NL80211_ATTR_VENDOR_ID] ||
+            !tb[NL80211_ATTR_VENDOR_SUBCMD]) {
+        printf("No vendor ID or subcmd\n");
+        return NL_SKIP;
+    }
+
+    vendor_id = nla_get_u32(tb[NL80211_ATTR_VENDOR_ID]);
+    subcmd = nla_get_u32(tb[NL80211_ATTR_VENDOR_SUBCMD]);
+
+    if (vendor_id != QCA_NL80211_VENDOR_ID)
+        return NL_SKIP;
+
+    switch (subcmd) {
+    case QCA_NL80211_VENDOR_SUBCMD_TEMPERATURE_EVENT:
+        event->type = WLAN_TS_EVT_TEMPERATURE_IND;
+        temperature_event_handler(tb, &event->value);
+        break;
+    case QCA_NL80211_VENDOR_SUBCMD_RESUME_COMP_EVENT:
+        event->type = WLAN_TS_EVT_RESUME_COMP_IND;
+        break;
+    default:
+        printf("Skip event subcmd:%u\n", subcmd);
+        break;
+    }
+
+    return NL_SKIP;
+}
+
+int wlan_thermal_event_init(char *interface,
+        struct nl80211_state states[2],
+        struct wlan_ts_event *event)
+{
+    struct nl_sock *sock = NULL;
+    struct nl_cb *cb;
+    int err = 1;
+    int ret = -1;
+    int group;
+
+    /* Get the interface index number */
+    if (!if_nametoindex(interface)) {
+        printf("nl80211: %s interface not found!\n", interface);
+        goto exit;
+    }
+
+    if (state_init(&states[0]))
+        goto exit;
+
+    cb = nl_cb_clone(states[0].nl_cb);
+    if (!cb)
+        goto deinit0;
+    nl_cb_set(cb, NL_CB_MSG_IN, NL_CB_CUSTOM, thermal_event_handler, event);
+    nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, ack_handler, &err);
+
+    sock = nl_socket_alloc_cb(cb);
+    if (sock == NULL) {
+        nl_cb_put(cb);
+        cb = NULL;
+        printf("nl80211: Failed to allocate netlink callback\n");
+        goto deinit0;
+    }
+
+    states[1].nl_cb = cb;
+    states[1].nl = sock;
+    states[1].nl80211_id = states[0].nl80211_id;
+
+    if (genl_connect(sock)) {
+        printf("nl80211: Failed to connect to generic netlink\n");
+        goto deinit1;
+    }
+
+    group = dsrc_nl_get_multicast_id(&states[0], "nl80211", "vendor");
+    if (group >= 0) {
+        ret = nl_socket_add_membership(sock, group);
+        if (ret < 0) {
+            printf("nl80211: Could not add event multicast membership\n");
+            goto deinit1;
+        }
+    }
+    printf("%s succeeded.\n", __func__);
+    return ret;
+
+deinit1:
+    state_deinit(&states[1]);
+deinit0:
+    state_deinit(&states[0]);
+exit:
+    return ret;
+}
+
+int wlan_thermal_event_recv(struct nl80211_state *state)
+{
+    return nl_recvmsgs(state->nl, state->nl_cb);
+}
+
+void wlan_thermal_event_deinit(struct nl80211_state states[2])
+{
+    state_deinit(&states[1]);
+    state_deinit(&states[0]);
+}
+
 int dsrc_ocb_get_tsf_timer(char *interface)
 {
     struct nl80211_state state;
@@ -742,30 +1074,6 @@ nla_put_failure:
     state_deinit(&state);
 
     return rc;
-}
-
-static int dsrc_nl_get_multicast_id(struct nl80211_state *state,
-                                    const char *family, const char *group)
-{
-    struct nl_msg *msg;
-    int ret = -1;
-    struct family_data res = {group, -1};
-
-    msg = nlmsg_alloc();
-    if (!msg)
-        return -1;
-    genlmsg_put(msg, 0, 0, genl_ctrl_resolve(state->nl, "nlctrl"),
-            0, 0, CTRL_CMD_GETFAMILY, 0);
-    NLA_PUT_STRING(msg, CTRL_ATTR_FAMILY_NAME, family);
-
-    ret = send_and_recv_msgs(state, msg, family_handler, &res);
-    msg = NULL;
-    if (ret == 0)
-        ret = res.id;
-
-nla_put_failure:
-    nlmsg_free(msg);
-    return ret;
 }
 
 void dsrc_ocb_dcc_stats_event(char *interface)
