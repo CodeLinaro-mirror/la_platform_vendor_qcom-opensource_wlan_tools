@@ -157,7 +157,7 @@ static int family_handler(struct nl_msg *msg, void *arg)
 }
 
 static struct nla_policy qca_wlan_vendor_get_temperature_resp[] = {
-    [QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE] = { .type = NLA_U32 },
+    [QCA_WLAN_VENDOR_ATTR_THERMAL_GET_TEMPERATURE_DATA] = { .type = NLA_U32 },
 };
 
 static struct nla_policy qca_wlan_vendor_ocb_get_tsf_timer_resp[] = {
@@ -170,7 +170,7 @@ static struct nla_policy qca_wlan_vendor_ocb_get_tsf_timer_resp[] = {
 static int temperature_rsp_handler(struct nl_msg *msg, void *arg)
 {
     struct nlattr *data[NL80211_ATTR_MAX + 1];
-    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX + 1];
+    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_THERMAL_GET_TEMPERATURE_MAX + 1];
     struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
     int32_t *temperature = arg;
 
@@ -185,7 +185,7 @@ static int temperature_rsp_handler(struct nl_msg *msg, void *arg)
         return -1;
     }
 
-    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX,
+    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_THERMAL_GET_TEMPERATURE_MAX,
             data[NL80211_ATTR_VENDOR_DATA],
             qca_wlan_vendor_get_temperature_resp)) {
         printf("nla_parse failed for vendor_data\n");
@@ -193,7 +193,7 @@ static int temperature_rsp_handler(struct nl_msg *msg, void *arg)
     }
 
     *temperature =
-        nla_get_u32(tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE]);
+        nla_get_u32(tb[QCA_WLAN_VENDOR_ATTR_THERMAL_GET_TEMPERATURE_DATA]);
 
     return NL_SKIP;
 }
@@ -201,7 +201,7 @@ static int temperature_rsp_handler(struct nl_msg *msg, void *arg)
 static int thermal_params_rsp_handler(struct nl_msg *msg, void *arg)
 {
     struct nlattr *data[NL80211_ATTR_MAX + 1];
-    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_MAX + 1];
+    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_MAX + 1];
     struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
     struct wlan_ts_params *params = arg;
 
@@ -216,24 +216,29 @@ static int thermal_params_rsp_handler(struct nl_msg *msg, void *arg)
         return -1;
     }
 
-    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_MAX,
+    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_MAX,
              data[NL80211_ATTR_VENDOR_DATA], NULL)) {
         printf("nla_parse failed for vendor_data\n");
         return -1;
     }
 
     params->shutdown_enabled =
-        nla_get_u8(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SHUTDOWN_EN]);
+        nla_get_u8(tb[QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_SHUTDOWN_EN]);
     params->shutdown_auto_enabled =
-        nla_get_u8(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SHUTDOWN_AUTO_EN]);
+        nla_get_u8(tb[
+                QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_SHUTDOWN_AUTO_EN]);
     params->resume_thresh =
-        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_RESUME_THRESH]);
+        nla_get_u16(tb[
+                QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_RESUME_THRESH]);
     params->warning_thresh =
-        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_WARNING_THRESH]);
+        nla_get_u16(tb[
+                QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_WARNING_THRESH]);
     params->suspend_thresh =
-        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SUSPEND_THRESH]);
+        nla_get_u16(tb[
+                QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_SUSPEND_THRESH]);
     params->sample_rate =
-        nla_get_u16(tb[QCA_WLAN_VENDOR_ATTR_GET_THM_PARAMS_RSP_SAMPLE_RATE]);
+        nla_get_u16(tb[
+                QCA_WLAN_VENDOR_ATTR_GET_THERMAL_PARAMS_RSP_SAMPLE_RATE]);
 
     return NL_SKIP;
 }
@@ -700,13 +705,23 @@ int wlan_get_temperature(char *interface, int32_t *temperature)
 {
     struct nl80211_state state;
     struct nl_msg *msg = NULL;
+    struct nlattr *data;
     int rc = -1;
 
     rc = dsrc_nl_common(interface, &state, &msg,
-        QCA_NL80211_VENDOR_SUBCMD_GET_TEMPERATURE);
+        QCA_NL80211_VENDOR_SUBCMD_THERMAL_CMD);
     if (rc) {
         return rc;
     }
+
+    data = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA);
+    if (!data)
+        goto nla_put_failure;
+
+    nla_put_u32(msg, QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_VALUE,
+                QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_TYPE_GET_TEMPERATURE);
+
+    nla_nest_end(msg, data);
 
     /* Send the message and obtain the response */
     rc = send_and_recv_msgs(&state, msg, temperature_rsp_handler, temperature);
@@ -730,13 +745,23 @@ int wlan_get_thermal_params(char *interface, struct wlan_ts_params *params)
 {
     struct nl80211_state state;
     struct nl_msg *msg = NULL;
+    struct nlattr *data;
     int rc = -1;
 
     rc = dsrc_nl_common(interface, &state, &msg,
-        QCA_NL80211_VENDOR_SUBCMD_GET_THERMAL_PARAMS);
+        QCA_NL80211_VENDOR_SUBCMD_THERMAL_CMD);
     if (rc) {
         return rc;
     }
+
+    data = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA);
+    if (!data)
+        goto nla_put_failure;
+
+    nla_put_u32(msg, QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_VALUE,
+                QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_TYPE_GET_PARAMS);
+
+    nla_nest_end(msg, data);
 
     /* Send the message and obtain the response */
     rc = send_and_recv_msgs(&state, msg, thermal_params_rsp_handler, params);
@@ -761,16 +786,26 @@ int wlan_thermal_suspend(char *interface, int suspend)
 {
     struct nl80211_state state;
     struct nl_msg *msg = NULL;
+    struct nlattr *data;
     int rc = -1;
-    uint8_t subcmd = QCA_NL80211_VENDOR_SUBCMD_THERMAL_SUSPEND;
+    uint32_t subcmd = QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_TYPE_SUSPEND;
 
     if (!suspend)
-        subcmd = QCA_NL80211_VENDOR_SUBCMD_THERMAL_RESUME;
+        subcmd = QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_TYPE_RESUME;
 
-    rc = dsrc_nl_common(interface, &state, &msg, subcmd);
+    rc = dsrc_nl_common(interface, &state, &msg,
+                        QCA_NL80211_VENDOR_SUBCMD_THERMAL_CMD);
     if (rc) {
         return rc;
     }
+
+    data = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA);
+    if (!data)
+        goto nla_put_failure;
+
+    nla_put_u32(msg, QCA_WLAN_VENDOR_ATTR_THERMAL_CMD_VALUE, subcmd);
+
+    nla_nest_end(msg, data);
 
     /* Send the message and obtain the response */
     rc = send_and_recv_msgs(&state, msg, NULL, NULL);
@@ -790,36 +825,14 @@ nla_put_failure:
     return rc;
 }
 
-static int temperature_event_handler(struct nlattr **data, int32_t *temperature)
-{
-    struct nlattr *tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX + 1];
-
-    if (nla_parse_nested(tb, QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_MAX,
-                         data[NL80211_ATTR_VENDOR_DATA],
-                         NULL)) {
-        printf("nla_parse failed for vendor_data\n");
-        return -1;
-    }
-
-    if (!tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE]) {
-        printf("Temperature not present\n");
-        return -1;
-    }
-
-    *temperature =
-        nla_get_u32(tb[QCA_WLAN_VENDOR_ATTR_GET_TEMP_RSP_TEMPERATURE]);
-    printf("%s:%d, temperature:%d\n", __func__, __LINE__, *temperature);
-
-    return 0;
-}
-
 /* Handler for the periodical thermal event messages */
 static int thermal_event_handler(struct nl_msg *msg, void *arg)
 {
     struct wlan_ts_event *event = (struct wlan_ts_event *)arg;
     struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
     struct nlattr *tb[NL80211_ATTR_MAX + 1];
-    uint32_t vendor_id, subcmd;
+    struct nlattr *thermal_event_tb[QCA_WLAN_VENDOR_ATTR_THERMAL_EVENT_MAX + 1];
+    uint32_t vendor_id, subcmd, temperature;
 
     nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
         genlmsg_attrlen(gnlh, 0), NULL);
@@ -839,19 +852,32 @@ static int thermal_event_handler(struct nl_msg *msg, void *arg)
     if (vendor_id != QCA_NL80211_VENDOR_ID)
         return NL_SKIP;
 
-    switch (subcmd) {
-    case QCA_NL80211_VENDOR_SUBCMD_TEMPERATURE_EVENT:
-        event->type = WLAN_TS_EVT_TEMPERATURE_IND;
-        temperature_event_handler(tb, &event->value);
-        break;
-    case QCA_NL80211_VENDOR_SUBCMD_RESUME_COMP_EVENT:
-        event->type = WLAN_TS_EVT_RESUME_COMP_IND;
-        break;
-    default:
-        printf("Skip event subcmd:%u\n", subcmd);
-        break;
-    }
+    if (QCA_NL80211_VENDOR_SUBCMD_THERMAL_EVENT == subcmd) {
+        if (nla_parse_nested(thermal_event_tb,
+                            QCA_WLAN_VENDOR_ATTR_THERMAL_EVENT_MAX,
+                            tb[NL80211_ATTR_VENDOR_DATA],
+                            NULL)) {
+            printf("nla_parse failed for vendor_data\n");
+            return -1;
+        }
 
+        if (thermal_event_tb[
+                        QCA_WLAN_VENDOR_ATTR_THERMAL_EVENT_RESUME_COMPLETE]){
+            printf("%s:RESUME COMPLETE RECEIVED\n", __func__);
+            event->type = WLAN_TS_EVT_RESUME_COMP_IND;
+            return NL_SKIP;
+        }
+
+        if (!thermal_event_tb[QCA_WLAN_VENDOR_ATTR_THERMAL_EVENT_TEMPERATURE]){
+            printf("Temperature not present\n");
+            return -1;
+        }
+        temperature =
+        nla_get_u32(thermal_event_tb[
+                            QCA_WLAN_VENDOR_ATTR_THERMAL_EVENT_TEMPERATURE]);
+        event->type = WLAN_TS_EVT_TEMPERATURE_IND;
+        event->value = temperature;
+    }
     return NL_SKIP;
 }
 
@@ -1241,9 +1267,9 @@ static int rx_vsa_frames_handler(struct nl_msg *msg, void *arg)
         else
             printf("Wiphy index: not present\n");
 
-
         if (tb[NL80211_ATTR_WDEV])
-            printf("Wdev ID: %llx\n", nla_get_u64(tb[NL80211_ATTR_WDEV]));
+            printf("Wdev ID: %llx\n",
+                    (unsigned long long)nla_get_u64(tb[NL80211_ATTR_WDEV]));
         else
             printf("Wdev ID: not present\n");
 
@@ -1426,7 +1452,8 @@ static int rx_ta_frames_handler(struct nl_msg *msg, void *arg)
             printf("Wiphy index: not present\n");
 
         if (tb[NL80211_ATTR_WDEV])
-            printf("Wdev ID: %llx\n", nla_get_u64(tb[NL80211_ATTR_WDEV]));
+            printf("Wdev ID: %llx\n",
+                    (unsigned long long)nla_get_u64(tb[NL80211_ATTR_WDEV]));
         else
             printf("Wdev ID: not present\n");
 
