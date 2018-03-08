@@ -221,11 +221,13 @@ static void dsrc_display_chan_stats(struct dsrc_chan_stats *chan_stats)
                        "rx_success_packets=%u\n"
                        "rx_fail_packets=%u\n\n",
                        chan_stats->stats[i].chan_freq,
+                       (unsigned long long)
                        chan_stats->stats[i].measurement_period,
+                       (unsigned long long)
                        chan_stats->stats[i].on_chan_us,
                        chan_stats->stats[i].on_chan_ratio,
-                       chan_stats->stats[i].tx_duration_us,
-                       chan_stats->stats[i].rx_duration_us,
+                       (unsigned long long)chan_stats->stats[i].tx_duration_us,
+                       (unsigned long long)chan_stats->stats[i].rx_duration_us,
                        chan_stats->stats[i].chan_busy_ratio,
                        chan_stats->stats[i].tx_mpdus,
                        chan_stats->stats[i].tx_msdus,
