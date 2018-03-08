@@ -66,6 +66,8 @@ typedef struct dsrc_ocb_config_channel {
     struct dsrc_ocb_qos_params qos_params[DSRC_OCB_NUM_AC]; /**< QOS parameters. */
     uint32_t max_pwr; /**< Maximum allowed transmit power on this channel. */
     uint32_t min_pwr; /**< Minimum allowed transmit power on this channel. */
+    uint32_t datarate; /** <Default TX data rate for this channel. */
+    uint8_t mac_address[6]; /** < MAC address assigned for this channel used for Broadcast Frame. */
 } dsrc_ocb_config_channel_t;
 
 /** OCB schedule information.
@@ -113,6 +115,53 @@ struct tsf_timer {
 @{ */
 
 /**
+ * Function: dsrc_channel_init
+ * Description: Initialize DSRC channel parameters.
+ * Input Parameters:
+ *      params: dsrc_config_params structure to init.
+ */
+//void dsrc_channel_init(struct dsrc_config_params *params);
+
+/**
+ * Function: dsrc_channel_config_freq
+ * Description: Set ocb channel frequence
+ * Input parameters:
+ *      chan: dsrc_chan structure for configuration.
+ *      chan_num: ocb channel number to be used.
+ * Return Value: 0 on success. -1 on failure.
+ */
+int dsrc_channel_config_freq(dsrc_ocb_config_channel_t *chan, int chan_num);
+
+/**
+ * Function: dsrc_channel_config_mac_address
+ * Description: Assign MAC address for this ocb channel.
+ *              It will be used SA in 80211 header for Broadcast Frame
+ * Input Parameters:
+ *      chan: dsrc_chan structure for configuration.
+ *      mac_addr: MAC address to be set
+ * Return Value: 0 on success. -1 on failure.
+ */
+int dsrc_channel_config_mac_address(dsrc_ocb_config_channel_t *chan, uint8_t *mac_addr);
+
+/**
+ * Function: dsrc_channel_config_datarate
+ * Description: Set default datarate for this ocb channel.
+ * Input Parameters:
+ *      chan: dsrc_chan structure for configuration.
+ *      datarate: mcs_index for datarate
+ *              0:  6 MBPS
+ *              1:  9 MBPS
+ *              2: 12 MBPS
+ *              3: 18 MBPS
+ *              4: 24 MBPS
+ *              5: 36 MBPS
+ *              6: 48 MBPS
+ *              7: 54 MBPS
+ * Return Value: 0 on success. -1 on failure.
+ */
+int dsrc_channel_config_datarate(dsrc_ocb_config_channel_t *chan, int datarate);
+
+/**
  * Sends a Set Config command and obtains a response via nl80211.
  *
  * @param[in] interface OCB interface name.
@@ -124,6 +173,7 @@ struct tsf_timer {
  * @param[in] num_active_states Number of active states.
  * @param[in] state_cfg Active state array information.
  * @param[in] flags Configuration flags, such as OCB_CONFIG_FLAG_EXPIRY_TIME_IN_TSF.
+ * @param[in] tx_ctrl_hdr default tx ctrl header parameter.
  * @param[in] ta_max_duration Max duration after last TA received.
  *
  * @return
@@ -132,7 +182,8 @@ struct tsf_timer {
 int dsrc_ocb_set_config(char *interface, int num_channels,
     dsrc_ocb_config_channel_t *chan, dcc_ndl_chan *ndl_chan, int sched_size,
     dsrc_ocb_config_sched_t *sched, int num_active_states,
-    dcc_ndl_active_state_config *state_cfg, unsigned int flags, unsigned int ta_max_duration);
+    dcc_ndl_active_state_config *state_cfg, unsigned int flags,
+    struct dsrc_ocb_tx_ctrl_hdr *tx_ctrl_hdr, unsigned int ta_max_duration);
 
 /**
  * Sends a DCC NDL update command via nl80211.

@@ -40,7 +40,7 @@ CPPFLAGS += -I src
 #  rules specific to this project
 #-------------------------------------------------------------------------------
 
-all: $(BINDIR)/dsrc_rx $(BINDIR)/dsrc_tx $(BINDIR)/dsrc_set_chan
+all: $(BINDIR)/dsrc_rx $(BINDIR)/dsrc_tx $(BINDIR)/dsrc_set_chan $(BINDIR)/dsrc_diag
 
 docs:
 	$(MAKE) -C doxy
@@ -51,12 +51,14 @@ test: unit_test
 TEST_SRCS: unit_test.c dsrc_util.c dsrc_sock.c strlcpy.c
 RX_SRCS: dsrc_rx.c dsrc_util.c crc.c dsrc_sock.c strlcpy.c
 TX_SRCS: dsrc_tx.c dsrc_util.c crc.c strlcpy.c
-ALL_SRCS: $(TEST_SRCS) $(RX_SRCS) $(TX_SRCS)
+DIAG_SRCS: dsrc_diag.c dsrc_util.c strlcpy.c
+ALL_SRCS: $(TEST_SRCS) $(RX_SRCS) $(TX_SRCS) $(DIAG_SRCS)
 
 unit_test: unit_test.o dsrc_util.o strlcpy.o
 $(BINDIR)/dsrc_rx: $(OBJDIR)/dsrc_rx.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/crc.o $(OBJDIR)/dsrc_sock.o $(OBJDIR)/strlcpy.o
 $(BINDIR)/dsrc_tx: $(OBJDIR)/dsrc_tx.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/crc.o $(OBJDIR)/dsrc_sock.o $(OBJDIR)/strlcpy.o
 $(BINDIR)/dsrc_set_chan: $(OBJDIR)/dsrc_set_chan.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
+$(BINDIR)/dsrc_diag: $(OBJDIR)/dsrc_diag.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
 
 help:
 	@echo "------------------------------------------------------------------------------"
@@ -88,6 +90,12 @@ $(BINDIR)/dsrc_config: $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsr
 		-o $(BINDIR)/dsrc_config ${LDFLAGS}
 	cp dcc.dat $(BINDIR)/dcc.dat
 
+wlan_ts: $(BINDIR) $(BINDIR)/wlan_ts
+
+$(BINDIR)/wlan_ts: $(OBJDIR)/wlan_ts.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
+	${CC} $(OBJDIR)/wlan_ts.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o\
+		-o $(BINDIR)/wlan_ts ${LDFLAGS}
+
 #-------------------------------------------------------------------------------
 #  generic rules
 #-------------------------------------------------------------------------------
@@ -107,6 +115,6 @@ clean:
 docs_clean:
 	rm -rf docs
 
-.PHONY:  test all clean docs docs_clean dsrc_config help
+.PHONY:  test all clean docs docs_clean dsrc_config wlan_ts help
 
 -include $(ALL_SRCS:%.c=$(OBJDIR)/%.d)
