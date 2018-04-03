@@ -248,19 +248,21 @@ Sets the bits at the given index in a packed bit array.
 @return
 None.
 */
-static inline void dcc_packed_arr_set_bits(unsigned long *arr, unsigned long entry_index,
-    unsigned long bits_per_entry, unsigned long val)
-{
-    unsigned long entries_per_uint = (32 / bits_per_entry);
-    unsigned long uint_index = (entry_index / entries_per_uint);
-    unsigned long num_entries_in_prev_uints = (uint_index * entries_per_uint);
-    unsigned long index_in_uint = (entry_index - num_entries_in_prev_uints);
-    unsigned long start_bit_in_uint = (index_in_uint * bits_per_entry);
+static inline void dcc_packed_arr_set_bits(unsigned int *arr, unsigned int entry_index,
+	unsigned int bits_per_entry, unsigned int val)
 
-    arr[uint_index] &= ~(((1 << bits_per_entry) - 1) << start_bit_in_uint);
-    arr[uint_index] |=
-        ((val & ((1 << bits_per_entry) - 1)) << start_bit_in_uint);
-}
+ {
+	 unsigned int entries_per_uint = (32 / bits_per_entry);
+	 unsigned int uint_index = (entry_index / entries_per_uint);
+	 unsigned int num_entries_in_prev_uints = (uint_index * entries_per_uint);
+	 unsigned int index_in_uint = (entry_index - num_entries_in_prev_uints);
+	 unsigned int start_bit_in_uint = (index_in_uint * bits_per_entry);
+
+	 arr[uint_index] &= ~(((1 << bits_per_entry) - 1) << start_bit_in_uint);
+	 arr[uint_index] |=
+		 ((val & ((1 << bits_per_entry) - 1)) << start_bit_in_uint);
+ }
+
 
  /** @} */ /* end_addtogroup dcc_algorithm */
 
@@ -305,56 +307,56 @@ typedef enum {
  @{ */
 
 /** Data structure for active state configuration. */
-typedef struct {
-    unsigned long tlv_header;
-    /**< Reserved. This must be 0. */
-    unsigned long state_info;
-    /**< Active State ID and Channel Load.
-     *
-     * NDL_asStateId, ndlType_numberElements, 1+6 bits. <br>
-     * NDL_asChanLoad, ndlType_channelLoad, 1+10 bits.
-     */
-    unsigned long as_dcc[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_DCCMECHANISM)];
-    /**< Enabled DCC mechanisms for each access category.
-     *
-     * NDL_asDcc(AC_BK), ndlType_dccMechanism, 1+6 bits. <br>
-     * NDL_asDcc(AC_BE), ndlType_dccMechanism, 1+6 bits. <br>
-     * NDL_asDcc(AC_VI), ndlType_dccMechanism, 1+6 bits. <br>
-     * NDL_asDcc(AC_VO), ndlType_dccMechanism, 1+6 bits.
-     */
-    unsigned long as_tx_power_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_TXPOWER)];
-    /**< Maximum TX power for each access category.
-     *
-     * NDL_asTxPower(AC_BK), ndlType_txPower, 1+7 bits. <br>
-     * NDL_asTxPower(AC_BE), ndlType_txPower, 1+7 bits. <br>
-     * NDL_asTxPower(AC_VI), ndlType_txPower, 1+7 bits. <br>
-     * NDL_asTxPower(AC_VO), ndlType_txPower, 1+7 bits.
-     */
-    unsigned long as_packet_interval_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_PACKETINTERVAL)];
-    /**< Minimum packet interval for each access category.
-     *
-     * NDL_asPacketInterval(AC_BK), ndlType_packetInterval, 1+10 bits. <br>
-     * NDL_asPacketInterval(AC_BE), ndlType_packetInterval, 1+10 bits. <br>
-     * NDL_asPacketInterval(AC_VI), ndlType_packetInterval, 1+10 bits. <br>
-     * NDL_asPacketInterval(AC_VO), ndlType_packetInterval, 1+10 bits.
-     */
-    unsigned long as_datarate_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_DATARATE)];
-    /**< Minimum datarate (MCS) for each access category.
-     *
-     * NDL_asDatarate(AC_BK), ndlType_datarate, 1+3 bits. <br>
-     * NDL_asDatarate(AC_BE), ndlType_datarate, 1+3 bits. <br>
-     * NDL_asDatarate(AC_VI), ndlType_datarate, 1+3 bits. <br>
-     * NDL_asDatarate(AC_VO), ndlType_datarate, 1+3 bits.
-     */
-    unsigned long as_carrier_sense_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_RXPOWER)];
-    /**< Carrier sense threshold for each access category.
-     *
-     * NDL_asCarrierSense(AC_BK), ndlType_rxPower, 1+7 bits. <br>
-     * NDL_asCarrierSense(AC_BE), ndlType_rxPower, 1+7 bits. <br>
-     * NDL_asCarrierSense(AC_VI), ndlType_rxPower, 1+7 bits. <br>
-     * NDL_asCarrierSense(AC_VO), ndlType_rxPower, 1+7 bits.
-     */
-} dcc_ndl_active_state_config;
+ typedef struct {
+	 unsigned int tlv_header;
+	 /**< Reserved. This must be 0. */
+	 unsigned int state_info;
+	 /**< Active State ID and Channel Load.
+	  *
+	  * NDL_asStateId, ndlType_numberElements, 1+6 bits. <br>
+	  * NDL_asChanLoad, ndlType_channelLoad, 1+10 bits.
+	  */
+	 unsigned int as_dcc[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_DCCMECHANISM)];
+	 /**< Enabled DCC mechanisms for each access category.
+	  *
+	  * NDL_asDcc(AC_BK), ndlType_dccMechanism, 1+6 bits. <br>
+	  * NDL_asDcc(AC_BE), ndlType_dccMechanism, 1+6 bits. <br>
+	  * NDL_asDcc(AC_VI), ndlType_dccMechanism, 1+6 bits. <br>
+	  * NDL_asDcc(AC_VO), ndlType_dccMechanism, 1+6 bits.
+	  */
+	 unsigned int as_tx_power_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_TXPOWER)];
+	 /**< Maximum TX power for each access category.
+	  *
+	  * NDL_asTxPower(AC_BK), ndlType_txPower, 1+7 bits. <br>
+	  * NDL_asTxPower(AC_BE), ndlType_txPower, 1+7 bits. <br>
+	  * NDL_asTxPower(AC_VI), ndlType_txPower, 1+7 bits. <br>
+	  * NDL_asTxPower(AC_VO), ndlType_txPower, 1+7 bits.
+	  */
+	 unsigned int as_packet_interval_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_PACKETINTERVAL)];
+	 /**< Minimum packet interval for each access category.
+	  *
+	  * NDL_asPacketInterval(AC_BK), ndlType_packetInterval, 1+10 bits. <br>
+	  * NDL_asPacketInterval(AC_BE), ndlType_packetInterval, 1+10 bits. <br>
+	  * NDL_asPacketInterval(AC_VI), ndlType_packetInterval, 1+10 bits. <br>
+	  * NDL_asPacketInterval(AC_VO), ndlType_packetInterval, 1+10 bits.
+	  */
+	 unsigned int as_datarate_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_DATARATE)];
+	 /**< Minimum datarate (MCS) for each access category.
+	  *
+	  * NDL_asDatarate(AC_BK), ndlType_datarate, 1+3 bits. <br>
+	  * NDL_asDatarate(AC_BE), ndlType_datarate, 1+3 bits. <br>
+	  * NDL_asDatarate(AC_VI), ndlType_datarate, 1+3 bits. <br>
+	  * NDL_asDatarate(AC_VO), ndlType_datarate, 1+3 bits.
+	  */
+	 unsigned int as_carrier_sense_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_RXPOWER)];
+	 /**< Carrier sense threshold for each access category.
+	  *
+	  * NDL_asCarrierSense(AC_BK), ndlType_rxPower, 1+7 bits. <br>
+	  * NDL_asCarrierSense(AC_BE), ndlType_rxPower, 1+7 bits. <br>
+	  * NDL_asCarrierSense(AC_VI), ndlType_rxPower, 1+7 bits. <br>
+	  * NDL_asCarrierSense(AC_VO), ndlType_rxPower, 1+7 bits.
+	  */
+ } dcc_ndl_active_state_config;
 
  /** @} */ /* end_addtogroup dcc_algorithm */
 
@@ -546,23 +548,23 @@ typedef enum {
 
 /** Data structure for updating NDL per channel. */
 typedef struct {
-    unsigned long tlv_header;
+    unsigned int tlv_header;
     /**< Reserved. This must be 0. */
 
-    unsigned long chan_info;
+    unsigned int chan_info;
     /**< Channel frequency and number of active states.
      *
      * Channel frequency, 16 bits <br>
      * NDL_numActiveState, ndlType_numberElements, 1+6 bits
      */
 
-    unsigned long ndl_min_dcc_sampling;
+    unsigned int ndl_min_dcc_sampling;
     /**< Maximum time interval between subsequent checks of the DCC rules.
      *
      *  NDL_minDccSampling, 10 bits.
      */
 
-    unsigned long dcc_flags;
+    unsigned int dcc_flags;
     /**< DCC flags.
      *
      * dcc_enable, 1 bit. <br>
@@ -570,7 +572,7 @@ typedef struct {
      * dcc_stats_interval, 16 bits.
      */
 
-    unsigned long general_config;
+    unsigned int general_config;
     /**< General DCC configuration.
      *
      * NDL_timeUp, ndlType_timing, 1+12 bits. <br>
@@ -578,14 +580,14 @@ typedef struct {
      */
 
     /* see "ETSI TS 102 687" table above for units */
-    unsigned long min_max_tx_power;
+    unsigned int min_max_tx_power;
     /**< Transmit power thresholds.
      *
      * NDL_minTxPower, ndlType_txPower, 1+7 bits. <br>
      * NDL_maxTxPower, ndlType_txPower, 1+7 bits.
      */
     /* see "ETSI TS 102 687" table above for units */
-    unsigned long def_tx_power_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_TXPOWER)];
+    unsigned int def_tx_power_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_TXPOWER)];
     /**< Default Tx power for each access category.
      *
      * NDL_defTxPower(AC_BK), ndlType_txPower, 1+7 bits. <br>
@@ -594,7 +596,7 @@ typedef struct {
      * NDL_defTxPower(AC_VO), ndlType_txPower, 1+7 bits.
      */
 
-    unsigned long max_packet_duration_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_PACKETDURATION)];
+    unsigned int max_packet_duration_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_PACKETDURATION)];
     /**< Packet timing thresholds.
      *
      * NDL_maxPacketDuration(AC_BK), ndlType_packetDuration, 1+11 bits. <br>
@@ -603,14 +605,14 @@ typedef struct {
      * NDL_maxPacketDuration(AC_VO), ndlType_packetDuration, 1+11 bits.
      */
 
-    unsigned long min_max_packet_interval;
+    unsigned int min_max_packet_interval;
     /**< Minimum and maximum packet interval.
      *
      * NDL_minPacketInterval, ndlType_packetInterval, 1+10 bits. <br>
      * NDL_maxPacketInterval, ndlType_packetInterval, 1+10 bits.
      */
 
-    unsigned long def_packet_interval_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_PACKETINTERVAL)];
+    unsigned int def_packet_interval_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_PACKETINTERVAL)];
     /**< Default packet interval for each access category.
      *
      * NDL_defPacketInterval(AC_BK), ndlType_packetInterval, 1+10 bits. <br>
@@ -619,14 +621,14 @@ typedef struct {
      * NDL_defPacketInterval(AC_VO), ndlType_packetInterval, 1+10 bits.
      */
 
-    unsigned long min_max_datarate;
+    unsigned int min_max_datarate;
     /**< Packet datarate thresholds.
      *
      * NDL_minDatarate, ndlType_datarate, 1+3 bits. <br>
      * NDL_maxDatarate, ndlType_datarate, 1+3 bits.
      */
 
-    unsigned long def_datarate_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_DATARATE)];
+    unsigned int def_datarate_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC,SIZE_NDLTYPE_DATARATE)];
     /**< Default datarate (MCS) for each access category.
      *
      * NDL_defDatarate(AC_BK), ndlType_datarate, 1+3 bits. <br>
@@ -635,7 +637,7 @@ typedef struct {
      * NDL_defDatarate(AC_VO), ndlType_datarate, 1+3 bits.
      */
 
-    unsigned long min_max_def_carrier_sense;
+    unsigned int min_max_def_carrier_sense;
     /**< Receive signal thresholds.
      *
      * NDL_minCarrierSense, ndlType_rxPower, 1+7 bits. <br>
@@ -643,7 +645,7 @@ typedef struct {
      * NDL_defCarrierSense, ndlType_rxPower, 1+7 bits.
      */
 
-    unsigned long receive_model_parameter;
+    unsigned int receive_model_parameter;
     /**< Receive model parameters (DCC sensitivy, max carrier sense range,
      *  reference path loss).
      *
@@ -652,13 +654,13 @@ typedef struct {
      * NDL_refPathLoss, ndlType_pathloss, 1+5 bits.
      */
 
-    unsigned long receive_model_parameter_2;
+    unsigned int receive_model_parameter_2;
     /**< Receive model paramters (minimum SNR).
      *
      * NDL_minSNR, ndlType_snr, 1+7 bits.
      */
 
-    unsigned long snr_backoff_mcs[DCC_PACKED_ARR_SIZE(MCS_COUNT,SIZE_NDLTYPE_SNR)];
+    unsigned int snr_backoff_mcs[DCC_PACKED_ARR_SIZE(MCS_COUNT,SIZE_NDLTYPE_SNR)];
     /**< Demodulation model parameters (SNR backoff for each MCS).
      *
      * NDL_snrBackoff(MCS0), ndlType_snr, 1+7 bits. <br>
@@ -671,7 +673,7 @@ typedef struct {
      * NDL_snrBackoff(MCS7), ndlType_snr, 1+7 bits.
      */
 
-    unsigned long tm_packet_arrival_rate_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_ARRIVALRATE)];
+    unsigned int tm_packet_arrival_rate_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_ARRIVALRATE)];
     /**< Transmit model parameters (packet arrive rate for each access
      *  category).
      *
@@ -681,7 +683,7 @@ typedef struct {
      * NDL_tmPacketArrivalRate(AC_VO), ndlType_arrivalRate, 1+13 bits.
      */
 
-    unsigned long tm_packet_avg_duration_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_PACKETDURATION)];
+    unsigned int tm_packet_avg_duration_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_PACKETDURATION)];
     /**< Transmit model parameters (average packet duration for each access
      * category).
      *
@@ -691,7 +693,7 @@ typedef struct {
      * NDL_tmPacketAvgDuration(AC_VO), ndlType_packetDuration, 1+11 bits.
      */
 
-    unsigned long tm_signal_avg_power_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_TXPOWER)];
+    unsigned int tm_signal_avg_power_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_TXPOWER)];
     /**< Transmit model parameters (average signal power for each access
      * category).
      *
@@ -701,12 +703,12 @@ typedef struct {
      * NDL_tmSignalAvgPower(AC_VO), ndlType_txPower, 1+7 bits.
      */
 
-    unsigned long tm_max_channel_use;
+    unsigned int tm_max_channel_use;
     /**< Transmit model parameters (maximum channel use).
      * NDL_tmMaxChannelUse, ndlType_channelUse, 1+13 bits.
      */
 
-    unsigned long tm_channel_use_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_CHANNELUSE)];
+    unsigned int tm_channel_use_ac[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_CHANNELUSE)];
     /**< Transmit model parameters (channel use for each access category).
      *
      * NDL_tmChannelUse(AC_BK), ndlType_channelUse, 1+13 bits. <br>
@@ -715,14 +717,14 @@ typedef struct {
      * NDL_tmChannelUse(AC_VO), ndlType_channelUse, 1+13 bits.
      */
 
-    unsigned long min_max_channel_load;
+    unsigned int min_max_channel_load;
     /**< Channel load thresholds.
      *
      * NDL_minChannelLoad, ndlType_channelLoad, 1+10 bits. <br>
      * NDL_maxChannelLoad, ndlType_channelLoad, 1+10 bits.
      */
 
-    unsigned long transmit_queue_parameters;
+    unsigned int transmit_queue_parameters;
     /**< Transmit queue parameters (number of queues and queue status for each
      *  access category).
      *
@@ -733,7 +735,7 @@ typedef struct {
      * NDL_refQueueStatus(AC_VO), ndlType_queueStatus, 1+1 bit.
      */
 
-    unsigned long numberElements[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_NUMBERELEMENTS)];
+    unsigned int numberElements[DCC_PACKED_ARR_SIZE(WLAN_MAX_AC, SIZE_NDLTYPE_NUMBERELEMENTS)];
     /**< Transmit queue parameters (queue length for each access category).
      * NDL_refQueueLen(AC_BK), ndlType_numberElements, 1+6 bits. <br>
      * NDL_refQueueLen(AC_BE), ndlType_numberElements, 1+6 bits. <br>
