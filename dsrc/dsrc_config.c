@@ -441,9 +441,19 @@ static int dsrc_parse_channel_options(struct dsrc_config_params *params)
             params->channels[1].bandwidth = strtol(value, NULL, 10);
             break;
         case DATARATE0:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[DATARATE0]);
+                break;
+            }
             params->channels[0].datarate = strtol(value, NULL, 10);
             break;
         case DATARATE1:
+            if (value == NULL) {
+                printf("Missing value for suboption '%s'\n",
+                       set_chan_opts[DATARATE1]);
+                break;
+            }
             params->channels[1].datarate = strtol(value, NULL, 10);
             break;
         case PWR0:

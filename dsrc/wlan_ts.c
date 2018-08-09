@@ -224,7 +224,7 @@ int wlan_ts_user_poll_shutdown(char *interface, struct wlan_ts_params *params)
     struct nl80211_state states[2] = { {0}, };
     int ret = 0;
     bool suspended = false;
-    int32_t temperature;
+    int32_t temperature = 0;
 
     if (!params->shutdown_enabled) {
         printf("Thermal shutdown feature is not enabled\n");
@@ -282,7 +282,7 @@ exit:
 static int wlan_ts_exec_cmd(struct wlan_ts_opts *opts)
 {
     int rc = 0;
-    int32_t temperature;
+    int32_t temperature = 0;
     struct wlan_ts_params params = {0};
 
     rc = wlan_get_thermal_params(opts->interface, &params);
