@@ -47,7 +47,7 @@
 #include <inttypes.h>
 #include "dsrc_util.h"
 
-#define WLAN_DEBUGFS_DIR_PATH "/sys/kernel/debug/wlan_wcnss"
+#define WLAN_DEBUGFS_DIR_PATH "/sys/kernel/debug/wlan_wcnsssdio"
 #define WLAN_DEBUGFS_CHAN_STATS "dsrc_chan_stats"
 #define WLAN_DEBUGFS_TX_STATS "dsrc_tx_stats"
 
