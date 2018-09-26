@@ -406,33 +406,30 @@ void dsrc_populate_wsmp_tx_ctrl_hdr(struct dsrc_ocb_tx_ctrl_hdr *hdr, uint16_t c
     hdr->pwr = 23;
 }
 
+static uint8_t broadcast_mac[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+
 /*******************************************************************************
  * Function: dsrc_populate_eth_hdr
  * Description: Populate the Ethernet header
  * Input Parameters:
  *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
+ *      src_addr: Pointer to source MAC address, must not be NULL
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  *      ether_type: Ethernet type to use in header
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
-void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t my_addr[],
-                           uint16_t ether_type)
+void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t src_addr[],
+                           uint8_t dst_addr[], uint16_t ether_type)
 {
-    memset(hdr, 0, sizeof(eth_hdr_t));
-    hdr->ether_shost[0] = my_addr[0];
-    hdr->ether_shost[1] = my_addr[1];
-    hdr->ether_shost[2] = my_addr[2];
-    hdr->ether_shost[3] = my_addr[3];
-    hdr->ether_shost[4] = my_addr[4];
-    hdr->ether_shost[5] = my_addr[5];
+    uint8_t *da = dst_addr;
 
-    /* Use broadcast destination address */
-    hdr->ether_dhost[0] = 0xFF;
-    hdr->ether_dhost[1] = 0xFF;
-    hdr->ether_dhost[2] = 0xFF;
-    hdr->ether_dhost[3] = 0xFF;
-    hdr->ether_dhost[4] = 0xFF;
-    hdr->ether_dhost[5] = 0xFF;
+    if (NULL == dst_addr)
+        da = broadcast_mac;
+
+    memset(hdr, 0, sizeof(eth_hdr_t));
+    memcpy(hdr->ether_shost, src_addr, sizeof(hdr->ether_shost));
+    memcpy(hdr->ether_dhost, da, sizeof(hdr->ether_dhost));
     hdr->ether_type = htons(ether_type);
 }
 
@@ -441,22 +438,27 @@ void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t my_addr[],
  * Description: Populate the Ethernet header
  * Input Parameters:
  *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
+ *      src_addr: Pointer to source MAC address, must not be NULL
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  *      tid: Traffic ID
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
-uint8_t broadcast_mac[] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
-void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t my_addr[],
-                           uint8_t tid)
+void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t src_addr[],
+                                uint8_t dst_addr[], uint8_t tid)
 {
     static uint8_t seq = 0;
+    uint8_t *da = dst_addr;
+
+    if (NULL == dst_addr)
+        da = broadcast_mac;
 
     memset(hdr, 0, sizeof(*hdr));
     /* Set version = 0, the type = data, and the subtype = qos */
     hdr->frame_control = IEEE80211_FCTL_VERSION_0 | IEEE80211_FCTL_TYPE_DATA |
         IEEE80211_FCTL_SUBTYPE_QOS_DATA;
-    memcpy(hdr->address_1, broadcast_mac, sizeof(hdr->address_1));
-    memcpy(hdr->address_2, my_addr, sizeof(hdr->address_2));
+    memcpy(hdr->address_1, da, sizeof(hdr->address_1));
+    memcpy(hdr->address_2, src_addr, sizeof(hdr->address_2));
     memcpy(hdr->address_3, broadcast_mac, sizeof(hdr->address_3));
     hdr->sequence = seq++;
     hdr->qos = (0x0f & tid) | IEEE80211_QOS_CTL_ACK_POLICY_NO_ACK;
@@ -467,20 +469,27 @@ void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t my_addr[],
  * Description: Populate an action Ethernet header
  * Input Parameters:
  *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
+ *      src_addr: Pointer to source MAC address, must not be NULL
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
-void dsrc_populate_action_wifi_hdr(ieee80211_hdr_t *hdr, uint8_t my_addr[])
+void dsrc_populate_action_wifi_hdr(ieee80211_hdr_t *hdr, uint8_t src_addr[],
+                                   uint8_t dst_addr[])
 {
     static uint8_t seq = 0;
+    uint8_t *da = dst_addr;
+
+    if (NULL == dst_addr)
+        da = broadcast_mac;
 
     memset(hdr, 0, sizeof(*hdr));
     /* Set version = 0, the type = data, and the subtype = qos */
     hdr->frame_control = IEEE80211_FCTL_VERSION_0 |
         IEEE80211_FCTL_TYPE_MANAGEMENT |
         IEEE80211_FCTL_SUBTYPE_ACTION;
-    memcpy(hdr->address_1, broadcast_mac, sizeof(hdr->address_1));
-    memcpy(hdr->address_2, my_addr, sizeof(hdr->address_2));
+    memcpy(hdr->address_1, da, sizeof(hdr->address_1));
+    memcpy(hdr->address_2, src_addr, sizeof(hdr->address_2));
     memcpy(hdr->address_3, broadcast_mac, sizeof(hdr->address_3));
     hdr->sequence = seq++;
 }
@@ -506,92 +515,28 @@ void dsrc_populate_llc_hdr(llc_snap_hdr_t *hdr, uint16_t ether_type)
 }
 
 /*******************************************************************************
- * Function: dsrc_populate_unicast_eth_hdr
- * Description: Populate the Ethernet header for a unicast packet
- * Input Parameters:
- *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
- *      dest: Destination MAC address
- *      ether_type: Ethernet type to use in header
- * Side Effects: Ethernet header will get populated
- ******************************************************************************/
-void dsrc_populate_unicast_eth_hdr(eth_hdr_t *hdr, uint8_t my_addr[],
-                                   uint8_t dest[], uint16_t ether_type)
-{
-    memset(hdr, 0, sizeof(eth_hdr_t));
-    hdr->ether_shost[0] = my_addr[0];
-    hdr->ether_shost[1] = my_addr[1];
-    hdr->ether_shost[2] = my_addr[2];
-    hdr->ether_shost[3] = my_addr[3];
-    hdr->ether_shost[4] = my_addr[4];
-    hdr->ether_shost[5] = my_addr[5];
-
-    /* Use given destination address */
-    hdr->ether_dhost[0] = dest[0];
-    hdr->ether_dhost[1] = dest[1];
-    hdr->ether_dhost[2] = dest[2];
-    hdr->ether_dhost[3] = dest[3];
-    hdr->ether_dhost[4] = dest[4];
-    hdr->ether_dhost[5] = dest[5];
-    hdr->ether_type = htons(ether_type);
-}
-
-/*******************************************************************************
- * Function: dsrc_populate_dot3_hdr
+ * Function: dsrc_populate_802dot3_hdr
  * Description: Populate the 802.3 header
  * Input Parameters:
  *      hdr: Pointer to header
  *      if_mac: Pointer to MAC address struct
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  *      length: Length of the packet
  * Side Effects: 802.3 header will get populated
  ******************************************************************************/
-void dsrc_populate_dot3_hdr(dot3_hdr_t *hdr, struct ifreq *if_mac,
-                           uint16_t length)
+void dsrc_populate_802dot3_hdr(dot3_hdr_t *hdr, struct ifreq *if_mac,
+                               uint8_t dst_addr[], uint16_t length)
 {
-    memset(hdr, 0, sizeof(eth_hdr_t));
-    hdr->ether_shost[0] = if_mac->ifr_hwaddr.sa_data[0];
-    hdr->ether_shost[1] = if_mac->ifr_hwaddr.sa_data[1];
-    hdr->ether_shost[2] = if_mac->ifr_hwaddr.sa_data[2];
-    hdr->ether_shost[3] = if_mac->ifr_hwaddr.sa_data[3];
-    hdr->ether_shost[4] = if_mac->ifr_hwaddr.sa_data[4];
-    hdr->ether_shost[5] = if_mac->ifr_hwaddr.sa_data[5];
-    /* Use broadcast destination address */
-    hdr->ether_dhost[0] = 0xFF;
-    hdr->ether_dhost[1] = 0xFF;
-    hdr->ether_dhost[2] = 0xFF;
-    hdr->ether_dhost[3] = 0xFF;
-    hdr->ether_dhost[4] = 0xFF;
-    hdr->ether_dhost[5] = 0xFF;
-    hdr->length = htons(length);
-}
+    uint8_t *sa= (uint8_t *)if_mac->ifr_hwaddr.sa_data;
+    uint8_t *da = dst_addr;
 
-/*******************************************************************************
- * Function: dsrc_populate_unicast_dot3_hdr
- * Description: Populate the 802.3 header for a unicast packet
- * Input Parameters:
- *      hdr: Pointer to header
- *      if_mac: Pointer to MAC address struct
- *      dest: Destination MAC address
- *      length: Length of the packet
- * Side Effects: 802.3 header will get populated
- ******************************************************************************/
-void dsrc_populate_unicast_dot3_hdr(dot3_hdr_t *hdr, struct ifreq *if_mac,
-                                    uint8_t dest[], uint16_t length)
-{
+    if (NULL == dst_addr)
+        da = broadcast_mac;
+
     memset(hdr, 0, sizeof(eth_hdr_t));
-    hdr->ether_shost[0] = if_mac->ifr_hwaddr.sa_data[0];
-    hdr->ether_shost[1] = if_mac->ifr_hwaddr.sa_data[1];
-    hdr->ether_shost[2] = if_mac->ifr_hwaddr.sa_data[2];
-    hdr->ether_shost[3] = if_mac->ifr_hwaddr.sa_data[3];
-    hdr->ether_shost[4] = if_mac->ifr_hwaddr.sa_data[4];
-    hdr->ether_shost[5] = if_mac->ifr_hwaddr.sa_data[5];
-    /* Use broadcast destination address */
-    hdr->ether_dhost[0] = dest[0];
-    hdr->ether_dhost[1] = dest[1];
-    hdr->ether_dhost[2] = dest[2];
-    hdr->ether_dhost[3] = dest[3];
-    hdr->ether_dhost[4] = dest[4];
-    hdr->ether_dhost[5] = dest[5];
+    memcpy(hdr->ether_shost, sa, sizeof(hdr->ether_shost));
+    memcpy(hdr->ether_dhost, da, sizeof(hdr->ether_dhost));
     hdr->length = htons(length);
 }
 
@@ -866,7 +811,7 @@ uint8_t *dsrc_create_packet(tx_pkt_e pkt_type, struct ifreq *if_mac,
         dsrc_populate_wsmp_hdr(&wsmp_hdr);
         dsrc_populate_wsmp_data_hdr(&wsmp_data, payload_len);
         dsrc_populate_eth_hdr(&eth_hdr, (uint8_t*)if_mac->ifr_hwaddr.sa_data,
-                              LOCAL_ETH_P_WSMP);
+                              NULL, LOCAL_ETH_P_WSMP);
 
         packet_len = sizeof(eth_hdr_t) + sizeof(wsmp_hdr_t)
                      + sizeof(wave_element_field_t) + payload_len;
@@ -902,7 +847,7 @@ uint8_t *dsrc_create_packet(tx_pkt_e pkt_type, struct ifreq *if_mac,
         dsrc_populate_wsmp_hdr(&wsmp_hdr);
         dsrc_populate_wsmp_data_hdr(&wsmp_data, payload_len);
         dsrc_populate_eth_hdr(&eth_hdr, (uint8_t*)if_mac->ifr_hwaddr.sa_data,
-                              LOCAL_ETH_P_WSMP);
+                              NULL, LOCAL_ETH_P_WSMP);
 
         packet_len = sizeof(eth_hdr_t) + sizeof(wsmp_hdr_t)
                      + sizeof(wave_element_field_t) + payload_len;
@@ -939,7 +884,7 @@ uint8_t *dsrc_create_packet(tx_pkt_e pkt_type, struct ifreq *if_mac,
         dsrc_populate_wsmp_hdr(&wsmp_hdr);
         dsrc_populate_wsmp_data_hdr(&wsmp_data, payload_len);
         dsrc_populate_eth_hdr(&eth_hdr, (uint8_t*)if_mac->ifr_hwaddr.sa_data,
-                              LOCAL_ETH_P_WSMP);
+                              NULL, LOCAL_ETH_P_WSMP);
 
         packet_len = sizeof(eth_hdr_t) + sizeof(wsmp_hdr_t)
                      + sizeof(wave_element_field_t) + payload_len;
@@ -1009,7 +954,7 @@ uint8_t *dsrc_create_packet(tx_pkt_e pkt_type, struct ifreq *if_mac,
         dsrc_populate_llc_snap_hdr(&llc_snap_hdr, LOCAL_ETH_P_WSMP);
         dsrc_populate_wsmp_tx_ctrl_hdr(&wsmp_tx_ctrl_hdr, channel);
         dsrc_populate_eth_hdr(&eth_hdr, (uint8_t*)if_mac->ifr_hwaddr.sa_data,
-                              LOCAL_ETH_P_QCOM_TX);
+                              NULL, LOCAL_ETH_P_QCOM_TX);
 
         /* This is a special case where we add a LLC SNAP header after the
          * proprietary TX control header. The TX control header gets stripped
@@ -1059,7 +1004,7 @@ uint8_t *dsrc_create_packet(tx_pkt_e pkt_type, struct ifreq *if_mac,
         dsrc_populate_wsmp_hdr(&wsmp_hdr);
         dsrc_populate_wsmp_data_hdr(&wsmp_data, payload_len);
         dsrc_populate_eth_hdr(&eth_hdr, (uint8_t*)if_mac->ifr_hwaddr.sa_data,
-                              LOCAL_ETH_P_WSMP);
+                              NULL, LOCAL_ETH_P_WSMP);
 
         packet_len = sizeof(eth_hdr_t) + sizeof(wsmp_hdr_t)
                      + sizeof(wave_element_field_t) + payload_len;
@@ -1095,7 +1040,7 @@ uint8_t *dsrc_create_packet(tx_pkt_e pkt_type, struct ifreq *if_mac,
         dsrc_populate_wsmp_hdr(&wsmp_hdr);
         dsrc_populate_wsmp_data_hdr(&wsmp_data, payload_len);
         dsrc_populate_eth_hdr(&eth_hdr, (uint8_t*)if_mac->ifr_hwaddr.sa_data,
-                              LOCAL_ETH_P_WSMP);
+                              NULL, LOCAL_ETH_P_WSMP);
 
         packet_len = sizeof(eth_hdr_t) + sizeof(wsmp_hdr_t)
                      + sizeof(wave_element_field_t) + payload_len;

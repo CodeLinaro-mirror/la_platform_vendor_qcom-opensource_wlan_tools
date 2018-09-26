@@ -49,6 +49,7 @@
 #include <getopt.h>
 #include <time.h>
 #include "dsrc_nl.h"
+#include "dsrc_util.h"
 
 #define DCC_BITMAP_DEFAULT 0xff
 #define TIME_ERROR_DEFAULT 0xff
@@ -358,23 +359,6 @@ int dsrc_channel_config_datarate(dsrc_ocb_config_channel_t *chan, int datarate)
 
     chan->datarate = datarate;
     return -1;
-}
-
-static inline int dsrc_mac_string_to_hex(uint8_t *mac_addr, char *addr_str)
-{
-    int i;
-    char *s, *p= addr_str;
-
-    if ((mac_addr == NULL) || (addr_str == NULL))
-        return -1;
-
-    for (i = 0;  i < 6; i++) {
-        mac_addr[i] = p ? strtoul(p, &s, 16) : 0;
-        if (s != NULL)
-            p = (*s) ? (s + 1) : s;
-    }
-
-    return 0;
 }
 
 static int dsrc_parse_channel_options(struct dsrc_config_params *params)

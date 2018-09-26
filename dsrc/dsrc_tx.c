@@ -82,6 +82,7 @@ static
 void dsrc_tx_usage(void)
 {
     printf("Usage: dsrc_tx [-i <interface>] [-c <channel freq>] [-d]\n");
+    printf("    [-D <dst mac>]\n");
     printf("    [-h] [-n] [-p <power>] [-m <MCS index>]\n");
     printf("    [-r <retry limit>] [-t <TSF expire high>]\n");
     printf("    [-s <TSF expire low>] [-a <chain mask>]\n");
@@ -91,6 +92,7 @@ void dsrc_tx_usage(void)
     printf("Defaults: interface wlanocb0, channel 5860, no dump\n");
     printf("-h : this message\n");
     printf("-d : dump TX packet\n");
+    printf("-D : specify destination MAC address\n");
     printf("-m [MCS index] : (data rates @ 20 MHz BW\n");
     printf("    0: 6 MBPS\n");
     printf("    1: 9 MBPS\n");
@@ -130,7 +132,7 @@ void dsrc_tx_usage(void)
  * Side Effects: interface and channel will get filled in
  ******************************************************************************/
 static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
-                           uint8_t *dump_opt,
+                           uint8_t dst_mac[], uint8_t *dump_opt,
                            struct dsrc_ocb_tx_ctrl_hdr *tx_ctrl_hdr,
                            uint32_t *interval_btw_pkts, uint32_t *num_packets,
                            uint8_t *enable_stream, uint8_t *enable_count,
@@ -156,13 +158,16 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
     tx_ctrl_hdr->version = 1;
     tx_ctrl_hdr->length = sizeof(*tx_ctrl_hdr);
 
-    while ((c = getopt(argc, argv, "i:dh?c:p:m:r:t:s:a:o:x:k:l:f:ev")) != -1) {
+    while ((c = getopt(argc, argv, "i:D:dh?c:p:m:r:t:s:a:o:x:k:l:f:ev")) != -1) {
         switch(c) {
         case 'c':
             tx_ctrl_hdr->channel_freq = strtoul(optarg, NULL, 10);
             break;
         case 'i':
             *interface = optarg;
+            break;
+        case 'D':
+            dsrc_mac_string_to_hex(dst_mac, optarg);
             break;
         case 'd':
             *dump_opt = 1;
@@ -314,10 +319,11 @@ int main(int argc, char *argv[])
     char *input_file = 0;
     uint8_t eth_mode = 0;
     uint8_t vendor_specific_action = 0;
+    uint8_t dst_mac[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 
     signal(SIGINT, dsrc_tx_sigint_handler);
 
-    rc = dsrc_tx_getopts(argc, argv, &interface, &dump_opt,
+    rc = dsrc_tx_getopts(argc, argv, &interface, dst_mac, &dump_opt,
                          &tx_ctrl_hdr, &interval_btw_pkts,
                          &num_packets, &enable_stream, &enable_count,
                          &payload_length, &input_file, &eth_mode,
@@ -405,7 +411,7 @@ int main(int argc, char *argv[])
     /* Now we need the ethernet header for the packet. */
     if (!eth_mode) {
         if (vendor_specific_action) {
-            dsrc_populate_action_wifi_hdr(&wifi_hdr, sockaddr.sll_addr);
+            dsrc_populate_action_wifi_hdr(&wifi_hdr, sockaddr.sll_addr, dst_mac);
             memcpy(packet_ptr, &wifi_hdr, sizeof(wifi_hdr));
             packet_ptr += sizeof(wifi_hdr);
             *packet_ptr = 127;  /* Vendor specific action */
@@ -414,7 +420,7 @@ int main(int argc, char *argv[])
             packet_ptr += 3;
         } else {
             dsrc_populate_qos_wifi_hdr(&qos_wifi_hdr, sockaddr.sll_addr,
-                                   tx_ctrl_hdr.ext_tid);
+                                       dst_mac, tx_ctrl_hdr.ext_tid);
             memcpy(packet_ptr, &qos_wifi_hdr, sizeof(qos_wifi_hdr));
             packet_ptr += sizeof(qos_wifi_hdr);
 
@@ -423,7 +429,7 @@ int main(int argc, char *argv[])
             packet_ptr += sizeof(uint16_t);
         }
     } else {
-        dsrc_populate_eth_hdr(&eth_hdr, sockaddr.sll_addr, LOCAL_ETH_P_WSMP);
+        dsrc_populate_eth_hdr(&eth_hdr, sockaddr.sll_addr, dst_mac, LOCAL_ETH_P_WSMP);
         memcpy(packet_ptr, &eth_hdr, sizeof(eth_hdr_t));
         packet_ptr += sizeof(eth_hdr_t);
     }

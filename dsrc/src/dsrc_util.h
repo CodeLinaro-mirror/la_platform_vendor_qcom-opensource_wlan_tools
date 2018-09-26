@@ -313,34 +313,41 @@ void dsrc_populate_wsmp_tx_ctrl_hdr(struct dsrc_ocb_tx_ctrl_hdr *hdr,
  * Description: Populate the Ethernet header
  * Input Parameters:
  *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
+ *      src_addr: Pointer to source MAC address, must not be NULL
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  *      ether_type: Ethernet type to use in header
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
-void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t my_addr[],
-                           uint16_t ether_type);
+void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t src_addr[],
+                           uint8_t dst_addr[], uint16_t ether_type);
 
 /*******************************************************************************
  * Function: dsrc_populate_qos_wifi_hdr
  * Description: Populate the Ethernet header
  * Input Parameters:
  *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
+ *      src_addr: Pointer to source MAC address, must not be NULL
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  *      tid: Traffic ID
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
-void dsrc_populate_qos_wifi_hdr(struct ieee80211_qos_hdr *hdr, uint8_t my_addr[],
-                           uint8_t tid);
+void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t src_addr[],
+                                uint8_t dst_addr[], uint8_t tid);
 
 /*******************************************************************************
  * Function: dsrc_populate_action_wifi_hdr
  * Description: Populate an action Ethernet header
  * Input Parameters:
  *      hdr: Pointer to header
- *      my_addr: Pointer to my MAC address
+ *      src_addr: Pointer to source MAC address, must not be NULL
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
-void dsrc_populate_action_wifi_hdr(ieee80211_hdr_t *hdr, uint8_t my_addr[]);
+void dsrc_populate_action_wifi_hdr(ieee80211_hdr_t *hdr, uint8_t src_addr[],
+                                   uint8_t dst_addr[]);
 
 /*******************************************************************************
  * Function: dsrc_populate_llc_hdr
@@ -353,42 +360,18 @@ void dsrc_populate_action_wifi_hdr(ieee80211_hdr_t *hdr, uint8_t my_addr[]);
 void dsrc_populate_llc_hdr(llc_snap_hdr_t *hdr, uint16_t ether_type);
 
 /*******************************************************************************
- * Function: dsrc_populate_unicast_eth_hdr
- * Description: Populate the Ethernet header for a unicast packet
- * Input Parameters:
- *      hdr: Pointer to header
- *      if_mac: Pointer to MAC address struct
- *      my_addr: Pointer to my MAC address
- *      ether_type: Ethernet type to use in header
- * Side Effects: Ethernet header will get populated
- ******************************************************************************/
-void dsrc_populate_unicast_eth_hdr(eth_hdr_t *hdr, uint8_t my_addr[],
-                                   uint8_t dest[], uint16_t ether_type);
-
-/*******************************************************************************
- * Function: dsrc_populate_dot3_hdr
+ * Function: dsrc_populate_802dot3_hdr
  * Description: Populate the 802.3 header
  * Input Parameters:
  *      hdr: Pointer to header
  *      if_mac: Pointer to MAC address struct
+ *      dst_addr: Pointer to destination MAC address, use broadcast address if
+ *                it is NULL
  *      length: Length of the packet
  * Side Effects: 802.3 header will get populated
  ******************************************************************************/
-void dsrc_populate_dot3_hdr(dot3_hdr_t *hdr, struct ifreq *if_mac,
-                           uint16_t length);
-
-/*******************************************************************************
- * Function: dsrc_populate_unicast_dot3_hdr
- * Description: Populate the 802.3 header for a unicast packet
- * Input Parameters:
- *      hdr: Pointer to header
- *      if_mac: Pointer to MAC address struct
- *      dest: Destination MAC address
- *      length: Length of the packet
- * Side Effects: 802.3 header will get populated
- ******************************************************************************/
-void dsrc_populate_unicast_dot3_hdr(dot3_hdr_t *hdr, struct ifreq *if_mac,
-                                    uint8_t dest[], uint16_t length);
+void dsrc_populate_802dot3_hdr(dot3_hdr_t *hdr, struct ifreq *if_mac,
+                               uint8_t dst_addr[], uint16_t length);
 
 /*******************************************************************************
  * Function: dsrc_populate_llc_snap_hdr
@@ -565,6 +548,23 @@ static __inline uint64_t timestamp_now(void)
     struct timeval tv;
     gettimeofday(&tv, NULL);
     return tv.tv_sec*1000LL + tv.tv_usec/1000;
+}
+
+static inline int dsrc_mac_string_to_hex(uint8_t *mac_addr, char *addr_str)
+{
+    int i;
+    char *s, *p= addr_str;
+
+    if ((mac_addr == NULL) || (addr_str == NULL))
+        return -1;
+
+    for (i = 0;  i < 6; i++) {
+        mac_addr[i] = p ? strtoul(p, &s, 16) : 0;
+        if (s != NULL)
+            p = (*s) ? (s + 1) : s;
+    }
+
+    return 0;
 }
 
 #endif /* _DSRC_UTIL_H_ */
