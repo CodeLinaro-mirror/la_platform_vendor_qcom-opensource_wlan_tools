@@ -82,7 +82,7 @@ static
 void dsrc_tx_usage(void)
 {
     printf("Usage: dsrc_tx [-i <interface>] [-c <channel freq>] [-d]\n");
-    printf("    [-D <dst mac>]\n");
+    printf("    [-A <ack policy>] [-D <dst mac>]\n");
     printf("    [-h] [-n] [-p <power>] [-m <MCS index>]\n");
     printf("    [-r <retry limit>] [-t <TSF expire high>]\n");
     printf("    [-s <TSF expire low>] [-a <chain mask>]\n");
@@ -92,6 +92,9 @@ void dsrc_tx_usage(void)
     printf("Defaults: interface wlanocb0, channel 5860, no dump\n");
     printf("-h : this message\n");
     printf("-d : dump TX packet\n");
+    printf("-A : specify ack policy in 802.11 QoS control\n");
+    printf("    0: Normal Ack\n");
+    printf("    1: No Ack\n");
     printf("-D : specify destination MAC address\n");
     printf("-m [MCS index] : (data rates @ 20 MHz BW\n");
     printf("    0: 6 MBPS\n");
@@ -137,7 +140,8 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
                            uint32_t *interval_btw_pkts, uint32_t *num_packets,
                            uint8_t *enable_stream, uint8_t *enable_count,
                            uint32_t *payload_length, char **input_file,
-                           uint8_t *eth_mode, uint8_t *vendor_specific_action)
+                           uint8_t *eth_mode, uint8_t *vendor_specific_action,
+                           uint8_t *ack_policy)
 {
     int c;
     int rc = 0;
@@ -158,13 +162,16 @@ static int dsrc_tx_getopts(int argc, char *argv[], char **interface,
     tx_ctrl_hdr->version = 1;
     tx_ctrl_hdr->length = sizeof(*tx_ctrl_hdr);
 
-    while ((c = getopt(argc, argv, "i:D:dh?c:p:m:r:t:s:a:o:x:k:l:f:ev")) != -1) {
+    while ((c = getopt(argc, argv, "i:A:D:dh?c:p:m:r:t:s:a:o:x:k:l:f:ev")) != -1) {
         switch(c) {
         case 'c':
             tx_ctrl_hdr->channel_freq = strtoul(optarg, NULL, 10);
             break;
         case 'i':
             *interface = optarg;
+            break;
+        case 'A':
+            *ack_policy = strtoul(optarg, NULL, 10);
             break;
         case 'D':
             dsrc_mac_string_to_hex(dst_mac, optarg);
@@ -320,6 +327,7 @@ int main(int argc, char *argv[])
     uint8_t eth_mode = 0;
     uint8_t vendor_specific_action = 0;
     uint8_t dst_mac[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+    uint8_t ack_policy = 0;
 
     signal(SIGINT, dsrc_tx_sigint_handler);
 
@@ -327,7 +335,7 @@ int main(int argc, char *argv[])
                          &tx_ctrl_hdr, &interval_btw_pkts,
                          &num_packets, &enable_stream, &enable_count,
                          &payload_length, &input_file, &eth_mode,
-                         &vendor_specific_action);
+                         &vendor_specific_action, &ack_policy);
     if (rc < 0) {
         goto bail;
     }
@@ -420,7 +428,7 @@ int main(int argc, char *argv[])
             packet_ptr += 3;
         } else {
             dsrc_populate_qos_wifi_hdr(&qos_wifi_hdr, sockaddr.sll_addr,
-                                       dst_mac, tx_ctrl_hdr.ext_tid);
+                                       dst_mac, tx_ctrl_hdr.ext_tid, ack_policy);
             memcpy(packet_ptr, &qos_wifi_hdr, sizeof(qos_wifi_hdr));
             packet_ptr += sizeof(qos_wifi_hdr);
 

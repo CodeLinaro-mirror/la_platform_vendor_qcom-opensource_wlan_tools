@@ -216,11 +216,15 @@ typedef struct ocb_get_sched {
 /*
  * IEEE 802.11 section 8.2.4.5, QoS Control Field
  */
-
 #define IEEE80211_QOS_CTL_ACK_POLICY_NORMAL             0x0000
 #define IEEE80211_QOS_CTL_ACK_POLICY_NO_ACK             0x0020
 #define IEEE80211_QOS_CTL_ACK_POLICY_NO_EXPLICIT_ACK    0x0040
 #define IEEE80211_QOS_CTL_ACK_POLICY_BLOCK_ACK          0x0060
+#define IEEE80211_QOS_CTL_ACK_POLICY_MASK               0x0003
+#define IEEE80211_QOS_CTL_ACK_POLICY_SHIFT              5
+#define IEEE80211_QOS_CTL_ACK_POLICY_SET(val) \
+    ((val & IEEE80211_QOS_CTL_ACK_POLICY_MASK) << \
+      IEEE80211_QOS_CTL_ACK_POLICY_SHIFT)
 
 typedef struct ieee80211_hdr {
     uint16_t frame_control;
@@ -331,10 +335,12 @@ void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t src_addr[],
  *      dst_addr: Pointer to destination MAC address, use broadcast address if
  *                it is NULL
  *      tid: Traffic ID
+ *      ack_policy: ack policy in 802.11 QoS control
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
 void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t src_addr[],
-                                uint8_t dst_addr[], uint8_t tid);
+                                uint8_t dst_addr[], uint8_t tid,
+                                uint8_t ack_policy);
 
 /*******************************************************************************
  * Function: dsrc_populate_action_wifi_hdr

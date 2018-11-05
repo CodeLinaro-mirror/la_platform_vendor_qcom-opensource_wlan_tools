@@ -442,10 +442,12 @@ void dsrc_populate_eth_hdr(eth_hdr_t *hdr, uint8_t src_addr[],
  *      dst_addr: Pointer to destination MAC address, use broadcast address if
  *                it is NULL
  *      tid: Traffic ID
+ *      ack_policy: ack policy in 802.11 QoS control
  * Side Effects: Ethernet header will get populated
  ******************************************************************************/
 void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t src_addr[],
-                                uint8_t dst_addr[], uint8_t tid)
+                                uint8_t dst_addr[], uint8_t tid,
+                                uint8_t ack_policy)
 {
     static uint8_t seq = 0;
     uint8_t *da = dst_addr;
@@ -461,7 +463,7 @@ void dsrc_populate_qos_wifi_hdr(ieee80211_qos_hdr_t *hdr, uint8_t src_addr[],
     memcpy(hdr->address_2, src_addr, sizeof(hdr->address_2));
     memcpy(hdr->address_3, broadcast_mac, sizeof(hdr->address_3));
     hdr->sequence = seq++;
-    hdr->qos = (0x0f & tid) | IEEE80211_QOS_CTL_ACK_POLICY_NO_ACK;
+    hdr->qos = (0x0f & tid) | IEEE80211_QOS_CTL_ACK_POLICY_SET(ack_policy);
 }
 
 /*******************************************************************************
