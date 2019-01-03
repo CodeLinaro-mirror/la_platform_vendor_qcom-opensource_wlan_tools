@@ -18,10 +18,10 @@ CPPFLAGS += -MMD -MP -I inc
 # Distinguish between libnl-2.0 and libnl-3.0
 ifdef HAVE_LIBNL3
     CPPFLAGS += -I /usr/arm-linux-gnueabihf/include/libnl3
-    LDFLAGS := -lnl-3 -lnl-genl-3
+    LDFLAGS += -lnl-3 -lnl-genl-3
 else
     ifdef HAVE_LIBNL
-        LDFLAGS := -lnl -lnl-genl
+        LDFLAGS += -lnl -lnl-genl
     endif
 endif
 
@@ -86,14 +86,14 @@ help:
 dsrc_config: $(BINDIR) $(BINDIR)/dsrc_config
 
 $(BINDIR)/dsrc_config: $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
-	${CC} $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o \
+	${CC} $(CFLAGS) $(LDFLAGS) $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o \
 		-o $(BINDIR)/dsrc_config ${LDFLAGS}
 	cp dcc.dat $(BINDIR)/dcc.dat
 
 wlan_ts: $(BINDIR) $(BINDIR)/wlan_ts
 
 $(BINDIR)/wlan_ts: $(OBJDIR)/wlan_ts.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
-	${CC} $(OBJDIR)/wlan_ts.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o\
+	${CC} $(CFLAGS) $(LDFLAGS) $(OBJDIR)/wlan_ts.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o\
 		-o $(BINDIR)/wlan_ts ${LDFLAGS}
 
 #-------------------------------------------------------------------------------
@@ -104,7 +104,7 @@ $(BINDIR) $(OBJDIR):
 	@mkdir -p $@
 
 $(BINDIR)/%: | $(BINDIR)
-	$(CC) $(LDFLAGS) $(LOADLIBES) $(LDLIBS) -o $@ $^
+	$(CC) $(CFLAGS) $(LDFLAGS) $(LOADLIBES) $(LDLIBS) -o $@ $^
 
 $(OBJDIR)/%.o: %.c | $(OBJDIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
