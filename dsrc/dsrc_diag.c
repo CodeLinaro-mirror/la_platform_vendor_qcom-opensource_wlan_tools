@@ -57,6 +57,7 @@
 #define INVALID_TX_POWER_VAL (255)
 #define WLAN_DSRC_MAX_BUF_LEN 4096
 
+static char wlan_debugfs_dir[64];
 static unsigned long tx_stats_count = 0;
 
 struct dsrc_tx_per_pkt_stats {
@@ -98,9 +99,10 @@ struct dsrc_diag_opts {
  ******************************************************************************/
 static void dsrc_diag_usage(void)
 {
-    printf("Usage: dsrc_diag [-c | -t] [-i <interface>]\n");
+    printf("Usage: dsrc_diag [-c | -t] [-i <interface>] [-d <device>]\n");
     printf("Defaults: interface wlanocb0, print to stdout\n");
     printf("-i <interface> : interface name as found in listing by ifconfig\n");
+    printf("-d <device> : chip name, for example, qca6584\n");
     printf("-c <enable|disable|read>: dsrc channel statistics command.\n");
     printf("-t <enable|disable|read>: dsrc tx per packet statistics command.\n");
 }
@@ -117,18 +119,27 @@ static void dsrc_diag_usage(void)
 static int dsrc_diag_getopts(int argc, char *argv[],
                              struct dsrc_diag_opts *opts)
 {
-#define OPT_STRING "i:c:t:h?"
+#define OPT_STRING "i:d:c:t:h?"
     int c;
+    int len;
     int rc = 0;
 
     /* defaults */
     opts->interface = "wlanocb0";
+    len = snprintf(wlan_debugfs_dir, sizeof(wlan_debugfs_dir),
+                   WLAN_DEBUGFS_DIR_PATH);
 
     if ((c = getopt(argc, argv, OPT_STRING)) != -1) {
          do {
             switch (c) {
             case 'i':
                 opts->interface = optarg;
+                break;
+            case 'd':
+                if (optarg)
+                    snprintf(wlan_debugfs_dir + len,
+                             sizeof(wlan_debugfs_dir) - len,
+                             "%s", optarg);
                 break;
             case 'c':
                 opts->channel_stats_cmd = optarg;
@@ -284,9 +295,9 @@ static int dsrc_diag_parse_channel_stats_cmd(const char *cmd)
     int ret = -1;
     int fd = -1;
 
-    ret = chdir(WLAN_DEBUGFS_DIR_PATH);
+    ret = chdir(wlan_debugfs_dir);
     if (ret) {
-        printf("Error change to wlan debugfs dir!\n");
+        printf("Error change to wlan debugfs dir %s!\n", wlan_debugfs_dir);
         goto exit;
     }
 
@@ -394,9 +405,9 @@ static int dsrc_diag_parse_tx_stats_cmd(const char *cmd)
     int ret = -1;
     int fd = -1;
 
-    ret = chdir(WLAN_DEBUGFS_DIR_PATH);
+    ret = chdir(wlan_debugfs_dir);
     if (ret) {
-        printf("Error change to wlan debugfs dir!\n");
+        printf("Error change to wlan debugfs dir %s!\n", wlan_debugfs_dir);
         goto exit;
     }
 
