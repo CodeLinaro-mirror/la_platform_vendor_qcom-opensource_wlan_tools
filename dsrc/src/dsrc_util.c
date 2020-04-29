@@ -733,7 +733,7 @@ uint8_t *dsrc_create_chan_req_payload(uint16_t channel)
         goto exit;
     }
 
-    snprintf((char *)payload, len, "%s%04u", STR_CHANGE_CHAN_REQ, channel);
+    snprintf((char *)payload, len, "%s%04x", STR_CHANGE_CHAN_REQ, channel);
 
 exit:
     return payload;
@@ -756,7 +756,7 @@ uint8_t *dsrc_create_chan_resp_payload(uint16_t channel)
         goto exit;
     }
 
-    snprintf((char *)payload, len, "%s%04u", STR_CHANGE_CHAN_RESP, channel);
+    snprintf((char *)payload, len, "%s%04x", STR_CHANGE_CHAN_RESP, channel);
 
 exit:
     return payload;
