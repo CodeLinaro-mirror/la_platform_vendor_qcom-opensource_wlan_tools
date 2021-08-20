@@ -48,7 +48,6 @@
 #include <net/ethernet.h>
 #include <linux/if_ether.h>
 #include <linux/if.h>
-#include <arpa/inet.h>
 #include <errno.h>
 #include <inttypes.h>
 #include "dsrc_util.h"
@@ -147,55 +146,6 @@ void print_rx_status(void) {
     printf("\n\n");
 }
 
-static
-void print_eth_header(const eth_hdr_t *eth)
-{
-    printf("Ethernet Header (802.3)\n");
-    printf("Destination address = %02x:%02x:%02x:%02x:%02x:%02x\n",
-           eth->ether_dhost[0], eth->ether_dhost[1], eth->ether_dhost[2],
-           eth->ether_dhost[3], eth->ether_dhost[4], eth->ether_dhost[5]);
-    printf("Source address = %02x:%02x:%02x:%02x:%02x:%02x\n",
-           eth->ether_shost[0], eth->ether_shost[1], eth->ether_shost[2],
-           eth->ether_shost[3], eth->ether_shost[4], eth->ether_shost[5]);
-    printf("Ether type/Length: 0x%04x\n", ntohs(eth->ether_type));
-}
-
-static
-void print_epd_header(const ieee80211_epd_hdr_t *epd_header)
-{
-    printf("EPD Header:\n");
-    printf("  Length/Ethertype: %d (0x%04x)\n", epd_header->ethertype,
-           epd_header->ethertype);
-}
-
-static
-void print_rx_stats(const struct dsrc_ocb_rx_stats_hdr* rx_stats)
-{
-    int i;
-
-    printf("RX Stats Header:\n");
-    printf("  Version = %d\n", rx_stats->version);
-    printf("  Length = %d\n", rx_stats->length);
-    printf("  Channel = %u\n", rx_stats->channel_freq);
-    printf("  RSSI Cmb = %d\n", rx_stats->rssi_cmb);
-    for (i = 0; i < 4; i++) {
-        printf("  RSSI Chain %d = %d\n", i, rx_stats->rssi[i]);
-    }
-    for (i = 0; i < 4; i++) {
-        printf("  Noise floor Chain %d = %d\n", i, rx_stats->noise_floor[i]);
-    }
-    /* Power = RSSI + NF */
-    for (i = 0; i < 4; i++) {
-        printf("  Power Chain %d = %d\n", i,
-            (rx_stats->rssi[i] + rx_stats->noise_floor[i]));
-    }
-    printf("  Data Rate = %d\n", rx_stats->datarate);
-    printf("  Timestamp (microsecond) = %u\n", rx_stats->timestamp_microsec);
-    printf("  Timestamp (submicrosecond) = %u\n", rx_stats->timestamp_submicrosec);
-    printf("  TSF = %d\n", rx_stats->tsf32);
-    printf("  TID = %d\n", rx_stats->ext_tid);
-}
-
 /*******************************************************************************
  * Verify the snap header is WSMP ether type
  *
@@ -281,43 +231,6 @@ static int verify_wsmp_packet(uint8_t *pkt)
     return 0;
 }
 
-/*******************************************************************************
- * Function: print_wifi_qos_header
- * Description: Print out the contents of an 802.11 QOS header
- * Input Parameters:
- *      wifi_header: the 802.11 header
- ******************************************************************************/
-static void print_wifi_qos_header(const ieee80211_qos_hdr_t *wifi_header)
-{
-    printf("Wi-Fi header (802.11)\n");
-    printf("  Frame Control:\n");
-    printf("    Protocol Version: %d\n", (wifi_header->frame_control) & 0x03);
-    printf("    Type: %d\n", (wifi_header->frame_control >> 2) & 0x03);
-    printf("    Subtype: %d\n", (wifi_header->frame_control >> 4) & 0x0f);
-    printf("    To DS: %d\n", (wifi_header->frame_control >> 8) & 0x01);
-    printf("    From DS: %d\n", (wifi_header->frame_control >> 9) & 0x1);
-    printf("    More Flag: %d\n", (wifi_header->frame_control >> 10) & 0x01);
-    printf("    Retry: %d\n", (wifi_header->frame_control >> 11) & 0x01);
-    printf("    Pwr Mgr: %d\n", (wifi_header->frame_control >> 12) & 0x01);
-    printf("    More Data: %d\n", (wifi_header->frame_control >> 13) & 0x01);
-    printf("    WEP: %d\n", (wifi_header->frame_control >> 14) & 0x01);
-    printf("    Order: %d\n", (wifi_header->frame_control >> 15) & 0x01);
-    printf("  Duration/ID: %d\n", wifi_header->duration);
-    printf("  Address 1 (dest): %02x:%02x:%02x:%02x:%02x:%02x\n",
-           wifi_header->address_1[0], wifi_header->address_1[1],
-           wifi_header->address_1[2], wifi_header->address_1[3],
-           wifi_header->address_1[4], wifi_header->address_1[5]);
-    printf("  Address 2 (source): %02x:%02x:%02x:%02x:%02x:%02x\n",
-           wifi_header->address_2[0], wifi_header->address_2[1],
-           wifi_header->address_2[2], wifi_header->address_2[3],
-           wifi_header->address_2[4], wifi_header->address_2[5]);
-    printf("  Address 3 (BSSID): %02x:%02x:%02x:%02x:%02x:%02x\n",
-           wifi_header->address_3[0], wifi_header->address_3[1],
-           wifi_header->address_3[2], wifi_header->address_3[3],
-           wifi_header->address_3[4], wifi_header->address_3[5]);
-    printf("  Sequence/Control: %d\n", wifi_header->sequence);
-    printf("  QOS: 0x%x\n", wifi_header->qos);
-}
 
 /*******************************************************************************
  * parse the 802.3 headers from the packets,

@@ -48,7 +48,7 @@
 #include "dsrc_ocb.h"
 #include <stdint.h>
 
-#define OCB_CHANNEL_FLAG_DISABLE_RX_STATS_HDR	(1 << 0)
+#define OCB_CHANNEL_FLAG_DISABLE_RX_STATS_HDR   (1 << 0)
 
 /** @addtogroup dsrc_config_apis
 @{ */
@@ -97,7 +97,7 @@ struct tsf_timer {
  *  interpreted as an absolute TSF time. If this flag is not set, the
  *  expiry time is interpreted as a relative time.
  */
-#define OCB_CONFIG_FLAG_EXPIRY_TIME_IN_TSF	0x01
+#define OCB_CONFIG_FLAG_EXPIRY_TIME_IN_TSF  0x01
 
 /** Flag to indicate 802.11 frame mode.
  *
@@ -107,7 +107,7 @@ struct tsf_timer {
  *  and the FW will receive 802.11 frames and convert them to 802.3 frames
  *  before propagating them to the user app.
  */
-#define OCB_CONFIG_FLAG_80211_FRAME_MODE		0x02
+#define OCB_CONFIG_FLAG_80211_FRAME_MODE        0x02
 
 /** @} */ /* end_addtogroup dsrc_config_apis */
 

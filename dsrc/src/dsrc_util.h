@@ -35,14 +35,23 @@
 
 #ifndef _DSRC_UTIL_H_
 #define _DSRC_UTIL_H_
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+
 #include <stddef.h>
 #include <sys/socket.h>
 #include <linux/if_ether.h>
 #include <linux/if.h>
 #include <netpacket/packet.h>
 #include <sys/time.h>
+#include <arpa/inet.h>
 
 #include "dsrc_ocb.h"
+
 
 #define NUM_TEST_PACKETS            100
 #define NUM_TEST_RECV_TRIES         5
@@ -61,6 +70,7 @@
 #define TIMESTAMP_LEN               8
 #define PSID_LEN_MAX                4
 #define LOCAL_ETH_P_WSMP            (0x88DC)
+#define LOCAL_ETH_P_ETSI            (0x8947)
 #define LOCAL_ETH_P_QCOM_TX         (0x8151)
 #define LOCAL_ETH_P_QCOM_RX         (0x8152)
 
@@ -572,5 +582,49 @@ static inline int dsrc_mac_string_to_hex(uint8_t *mac_addr, char *addr_str)
 
     return 0;
 }
+
+/*******************************************************************************
+ * Function: convert_mhz_to_chan
+ * Description: Convert MHz to Channel Number
+ * Input Parameters:
+ *      mhz: MHz frequency value
+ ******************************************************************************/
+int convert_mhz_to_chan(int mhz);
+
+/*******************************************************************************
+ * Function: print_eth_header
+ * Description: Print out the contents of an 802.3 Ethernet header
+ * Input Parameters:
+ *      eth: the 802.3 header
+ ******************************************************************************/
+void print_eth_header(const eth_hdr_t *eth);
+
+/*******************************************************************************
+ * Function: print_epd_header
+ * Description: Print out the contents of an EPD header
+ * Input Parameters:
+ *      epd_header: the 802.11 epd header
+ ******************************************************************************/
+void print_epd_header(const ieee80211_epd_hdr_t *epd_header);
+
+/*******************************************************************************
+ * Function: print_rx_stats
+ * Description: Print out the contents of an RX Stats Header
+ * Input Parameters:
+ *      rx_stats: the RX Stats Header
+ ******************************************************************************/
+void print_rx_stats(const struct dsrc_ocb_rx_stats_hdr* rx_stats);
+
+/*******************************************************************************
+ * Function: print_wifi_qos_header
+ * Description: Print out the contents of an 802.11 QOS header
+ * Input Parameters:
+ *      wifi_header: the 802.11 header
+ ******************************************************************************/
+void print_wifi_qos_header(const ieee80211_qos_hdr_t *wifi_header);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _DSRC_UTIL_H_ */

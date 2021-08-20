@@ -44,6 +44,7 @@
 #include <assert.h>
 #include <stdio.h>
 
+
 #ifndef _ANDROID_
 size_t
 strlcpy(char *dst, const char *src, size_t siz);
@@ -54,6 +55,19 @@ strlcpy(char *dst, const char *src, size_t siz);
  */
 #define LOCAL_ETH_P_QCOM_TX         (0x8151)
 #define LOCAL_ETH_P_QCOM_RX         (0x8152)
+
+bool dsrc_sock_verbose = true;
+
+/*******************************************************************************
+ * Function to enable or disable dsrc_sock verbosity.
+ *
+ * @param verbosity [in] boolean value assigned to dsrc_sock_verbose variable.
+ *
+ * @return void
+ ******************************************************************************/
+void set_sock_verbosity (bool verbosity){
+    dsrc_sock_verbose = verbosity;
+}
 
 /*******************************************************************************
  * Open a new socket and initialize the given sockaddr buffer.
@@ -126,6 +140,7 @@ int dsrc_socket_open(const char* interface, int *sock,
     return rc;
 }
 
+
 /*******************************************************************************
  * Receive a full ethernet packet. Filter the local echoed broadcast packets.
  *
@@ -136,7 +151,7 @@ int dsrc_socket_open(const char* interface, int *sock,
  *
  * @return ssize_t
  ******************************************************************************/
-static __inline
+static inline
 ssize_t dsrc_recv_eth_frame(int sock, uint8_t *buf, size_t len, int flags)
 {
     struct sockaddr_ll src_addr;
@@ -152,12 +167,14 @@ ssize_t dsrc_recv_eth_frame(int sock, uint8_t *buf, size_t len, int flags)
                       &addrlen);
 
         if (rc < 0) { /* we must receive at least the full struct ethhdr */
-            printf("Error receiving message!\n");
+            if(dsrc_sock_verbose)
+                printf("Error receiving message!\n");
             goto bail;
         }
 
         if (rc < (int)sizeof(struct ethhdr)) { /* we must receive at least the full struct ethhdr */
-            printf("Incomplete eth pkt. Len: %d \n", rc);
+            if(dsrc_sock_verbose)
+                printf("Incomplete eth pkt. Len: %d \n", rc);
             rc = -1;
             goto bail;
         }
@@ -168,7 +185,9 @@ ssize_t dsrc_recv_eth_frame(int sock, uint8_t *buf, size_t len, int flags)
             /* This is an outgoing packet */
             continue;
         }
-        printf("A frame received. Iface:%d type:%d Len = %d\n",
+
+        if(dsrc_sock_verbose)
+            printf("A frame received. Iface:%d type:%d Len = %d\n",
                src_addr.sll_ifindex, src_addr.sll_pkttype, rc);
         break;
     }

@@ -32,16 +32,21 @@ endif
 
 OBJDIR = $(CROSS_COMPILE)obj
 BINDIR = $(CROSS_COMPILE)bin
+LIBDIR = $(CROSS_COMPILE)lib
+INCDIR = $(SYSROOT)/inc
 
 VPATH=src
 CPPFLAGS += -I src
+
+LDFLAGS_LIB += -shared
+
+DSRC_LIB = $(LIBDIR)/libdsrc_tools.so
 
 #-------------------------------------------------------------------------------
 #  rules specific to this project
 #-------------------------------------------------------------------------------
 
-all: $(BINDIR)/dsrc_rx $(BINDIR)/dsrc_tx $(BINDIR)/dsrc_set_chan $(BINDIR)/dsrc_diag
-
+all: $(BINDIR)/dsrc_rx $(BINDIR)/dsrc_tx $(BINDIR)/dsrc_set_chan $(BINDIR)/dsrc_diag dsrc_tools
 docs:
 	$(MAKE) -C doxy
 
@@ -53,13 +58,17 @@ RX_SRCS: dsrc_rx.c dsrc_util.c crc.c dsrc_sock.c strlcpy.c
 TX_SRCS: dsrc_tx.c dsrc_util.c crc.c strlcpy.c
 DIAG_SRCS: dsrc_diag.c dsrc_util.c strlcpy.c
 ALL_SRCS: $(TEST_SRCS) $(RX_SRCS) $(TX_SRCS) $(DIAG_SRCS)
+HEADERS : $(shell echo inc/*.h) $(shell echo src/*.h)
 
 unit_test: unit_test.o dsrc_util.o strlcpy.o
 $(BINDIR)/dsrc_rx: $(OBJDIR)/dsrc_rx.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/crc.o $(OBJDIR)/dsrc_sock.o $(OBJDIR)/strlcpy.o
 $(BINDIR)/dsrc_tx: $(OBJDIR)/dsrc_tx.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/crc.o $(OBJDIR)/dsrc_sock.o $(OBJDIR)/strlcpy.o
 $(BINDIR)/dsrc_set_chan: $(OBJDIR)/dsrc_set_chan.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
 $(BINDIR)/dsrc_diag: $(OBJDIR)/dsrc_diag.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
+$(LIBDIR)/dsrc_tools: $(OBJDIR)/dsrc_util.o $(OBJDIR)/crc.o $(OBJDIR)/dsrc_sock.o $(OBJDIR)/strlcpy.o
+	$(CC) -o $(DSRC_LIB) $(OBJDIR)/dsrc_util.o $(OBJDIR)/crc.o $(OBJDIR)/dsrc_sock.o $(OBJDIR)/strlcpy.o $(LDFLAGS_LIB) $(LDFLAGS) $(LOADLIBES) $(LDLIBS)
 
+#$(LDFLAGS) $(LOADLIBES) $(LDLIBS)
 help:
 	@echo "------------------------------------------------------------------------------"
 	@echo "By default this build will attempt to cross compile for \"arm-linux-gnueabihf-\""
@@ -83,6 +92,8 @@ help:
 #  nl80211 rules
 #-------------------------------------------------------------------------------
 
+dsrc_tools: $(LIBDIR) $(LIBDIR)/dsrc_tools
+
 dsrc_config: $(BINDIR) $(BINDIR)/dsrc_config
 
 $(BINDIR)/dsrc_config: $(OBJDIR)/dsrc_config.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o $(OBJDIR)/dsrc_util.o $(OBJDIR)/strlcpy.o
@@ -100,7 +111,7 @@ $(BINDIR)/wlan_ts: $(OBJDIR)/wlan_ts.o $(OBJDIR)/dsrc_nl.o $(OBJDIR)/dsrc_dcc.o 
 #  generic rules
 #-------------------------------------------------------------------------------
 
-$(BINDIR) $(OBJDIR):
+$(BINDIR) $(OBJDIR) $(LIBDIR):
 	@mkdir -p $@
 
 $(BINDIR)/%: | $(BINDIR)
@@ -110,11 +121,11 @@ $(OBJDIR)/%.o: %.c | $(OBJDIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
 clean:
-	rm -rf $(BINDIR) $(OBJDIR)
+	rm -rf $(BINDIR) $(OBJDIR) $(LIBDIR)
 
 docs_clean:
 	rm -rf docs
 
-.PHONY:  test all clean docs docs_clean dsrc_config wlan_ts help
+.PHONY:  test all clean docs docs_clean dsrc_config wlan_ts help dsrc_tools
 
 -include $(ALL_SRCS:%.c=$(OBJDIR)/%.d)

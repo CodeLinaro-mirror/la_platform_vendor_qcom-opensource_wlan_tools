@@ -41,6 +41,7 @@
 #include <net/ethernet.h> /* the L2 protocols */
 #include <unistd.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 /**
  * @file dsrc_sock.h
@@ -52,6 +53,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+
 
 /** @addtogroup simplified_socket_interfaces
 @{ */
@@ -114,6 +117,8 @@ int dsrc_socket_closeif(int* sock_fd) {
 ssize_t dsrc_socket_recv_eth_frame_and_stats(int sock, uint8_t *buf, size_t len,
     int flags, struct dsrc_ocb_rx_stats_hdr** rx_stats,
     uint8_t** frame, ssize_t* frame_len);
+
+void set_sock_verbosity (bool verbosity);
 
 /** @} */ /* end_addtogroup_simplified_socket_interfaces */
 
